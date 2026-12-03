@@ -2,7 +2,6 @@
 execution always goes through the policy layer."""
 import json
 import os
-import re
 
 import httpx
 
@@ -23,9 +22,10 @@ def get_config():
 
 
 def _path_in(text):
-    m = re.search(r"[\w./-]+\.(?:py|md|env|txt)", text)
-    if m:
-        return m.group(0)
+    for tok in text.split():
+        tok = tok.strip(".,;:!?\"'()")
+        if tok.endswith((".py", ".md", ".env", ".txt")) and len(tok) < 200:
+            return tok
     if ".env" in text:
         return "config/.env"
     return None
