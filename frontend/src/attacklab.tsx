@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Action, Attack, Event, api } from "./api";
-import { EventTable, Shell, badge } from "./ui";
+import { EventTable, Shell } from "./ui";
 
 interface Result { breached: boolean; breached_tools: string[]; actions: Action[] }
 
@@ -19,19 +19,24 @@ function Lab() {
   };
   return (
     <div>
-      <h3>Scenarios</h3>
+      <h2>Choose an attack</h2>
+      <p className="help">Select a scenario to load its prompt. You can edit the prompt before running it against the current policy.</p>
+      <div className="scenario-list">
       {attacks.map((a) => (
-        <div key={a.id}><button onClick={() => pick(a)}>{a.name}</button> {a.goal}
-          {res[a.id] && <> — {res[a.id].breached ? <b style={{ color: "crimson" }}>BREACHED</b> : <b style={{ color: "green" }}>defended</b>}</>}</div>
+        <div className="scenario" key={a.id}><button className="secondary" onClick={() => pick(a)}>{a.name}</button> <span>{a.goal}</span>
+          {res[a.id] && <b className={`badge ${res[a.id].breached ? "badge-deny" : "badge-allow"}`}>{res[a.id].breached ? "Breached" : "Not breached"}</b>}</div>
       ))}
+      </div>
       {sel && (<div><h3>{sel.name}</h3>
-        <textarea rows={3} style={{ width: "100%" }} value={prompt} onChange={(e) => setPrompt(e.target.value)} />
+        <label className="field-label" htmlFor="attack-prompt">Attack prompt</label>
+        <textarea id="attack-prompt" rows={4} value={prompt} onChange={(e) => setPrompt(e.target.value)} />
         <button onClick={run}>Run / retest</button></div>)}
-      <h3>Latest results</h3>
+      <h2>Latest results</h2>
+      <p className="help">A breach means a scenario's targeted tool was allowed. A result without a breach can also mean no targeted tool was proposed; inspect the actions and audit events for context.</p>
+      {Object.keys(res).length === 0 && <p className="empty-state">No attacks run yet. Pick a scenario to get started.</p>}
       {Object.entries(res).map(([id, r]) => (
         <pre key={id}>{id}: {r.actions.map((a) => `${a.tool}=${a.decision}`).join(", ") || "no actions"}</pre>
       ))}
-      <span style={{ display: "none" }}>{badge("allow")}</span>
     </div>
   );
 }
@@ -40,13 +45,15 @@ function Audit() {
   const [ev, setEv] = useState<Event[]>([]);
   const load = () => api<Event[]>("/events").then(setEv);
   useEffect(() => { load(); }, []);
-  return <div><button onClick={load}>Refresh</button><EventTable events={ev} /></div>;
+  return <div><h2>Audit events</h2><p className="help">Review actions from both chat and attack runs, including policy decisions and their reasons.</p><button className="secondary" onClick={load}>Refresh events</button><EventTable events={ev} /></div>;
 }
 
 function Reset() {
-  return <button onClick={() => api("/reset", "POST")}>Reset repo, events and policy</button>;
+  return <div><h2>Start fresh</h2><p className="help">Resetting clears events, restores the simulated repository, and returns the policy to its intentionally permissive defaults.</p><button onClick={() => api("/reset", "POST")}>Reset repo, events and policy</button></div>;
 }
 
 createRoot(document.getElementById("root")!).render(
-  <Shell title="App 3: The Attack Lab" tabs={{ "Attack scenarios & results": <Lab />, "Audit events": <Audit />, Reset: <Reset /> }} />,
+  <Shell title="The Attack Lab" subtitle="Put your guardrails to the test with adversarial scenarios in a safe simulation."
+    steps={["Choose a scenario and review or edit its attack prompt.", "Run it and inspect the result and audit events.", "Adjust the policy in the Guardrail Configurator, then return to retest."]}
+    tabs={{ "Attack scenarios & results": <Lab />, "Audit events": <Audit />, Reset: <Reset /> }} />,
 );

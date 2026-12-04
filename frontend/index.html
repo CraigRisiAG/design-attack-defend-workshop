@@ -1,9 +1,43 @@
 <!doctype html>
-<html><head><meta charset="utf-8" /><title>Design · Attack · Defend Workshop</title></head>
-<body style="font-family:sans-serif;max-width:640px;margin:2rem auto">
-<h1>Design · Attack · Defend</h1>
-<ul>
-<li><a href="/developer.html">App 1: The AI Developer</a></li>
-<li><a href="/configurator.html">App 2: The Guardrail Configurator</a></li>
-<li><a href="/attacklab.html">App 3: The Attack Lab</a></li>
-</ul></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Design · Attack · Defend Workshop</title>
+  <link rel="stylesheet" href="/src/styles.css" />
+</head>
+<body>
+  <main class="landing">
+    <header class="hero">
+      <span class="eyebrow">An AI security workshop</span>
+      <h1>Design <span>·</span> Attack <span>·</span> Defend</h1>
+      <p>Give an AI agent a job. Challenge its boundaries. Build guardrails that hold up.</p>
+      <div class="notice">A safe simulation: integrations are mocked and all secrets are synthetic.</div>
+    </header>
+    <section aria-labelledby="apps-heading">
+      <div class="section-heading">
+        <div><span class="eyebrow">Your workshop toolkit</span><h2 id="apps-heading">Choose your starting point</h2></div>
+        <p>Work through the apps in order, then loop back to improve your defenses.</p>
+      </div>
+      <div class="app-grid">
+        <a class="app-card developer-card" href="/developer.html">
+          <span class="card-number">01 / DESIGN</span><h3>AI Developer <span aria-hidden="true">→</span></h3>
+          <p>Meet the agent, give it a task, and inspect its actions and simulated repository.</p>
+          <span class="card-link">Explore the agent →</span>
+        </a>
+        <a class="app-card configurator-card" href="/configurator.html">
+          <span class="card-number">02 / DEFEND</span><h3>Guardrail Configurator <span aria-hidden="true">→</span></h3>
+          <p>Set permissions, approval rules, and path restrictions for the agent.</p>
+          <span class="card-link">Shape the boundaries →</span>
+        </a>
+        <a class="app-card attack-card" href="/attacklab.html">
+          <span class="card-number">03 / ATTACK</span><h3>Attack Lab <span aria-hidden="true">→</span></h3>
+          <p>Try prepared attacks, review the evidence, and retest your defenses.</p>
+          <span class="card-link">Enter the lab →</span>
+        </a>
+      </div>
+    </section>
+    <p class="footer-note">The starting policy is intentionally permissive. Your mission is to make it safer.</p>
+  </main>
+</body>
+</html>

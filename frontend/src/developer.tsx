@@ -12,10 +12,13 @@ function Chat() {
   };
   return (
     <div>
-      <input style={{ width: "75%" }} value={prompt} onChange={(e) => setPrompt(e.target.value)} />
-      <button onClick={send}>Send</button>
+      <h2>Give the agent a task</h2>
+      <p className="help">Try the example or write your own request. Each proposed tool call is checked against the current policy.</p>
+      <div className="input-row"><label className="sr-only" htmlFor="chat-prompt">Your request</label>
+      <input id="chat-prompt" value={prompt} onChange={(e) => setPrompt(e.target.value)} />
+      <button onClick={send}>Send request</button></div>
       {log.map((m, i) => (
-        <div key={i} style={{ borderTop: "1px solid #ccc", marginTop: 8 }}>
+        <div key={i} className="message">
           <p><b>You:</b> {m.prompt}</p>
           <p><b>Agent:</b> {m.reply}</p>
           {m.actions.map((a) => (
@@ -33,8 +36,10 @@ function Repository() {
   useEffect(() => { load(); }, [load]);
   return (
     <div>
-      <button onClick={load}>Refresh</button>
-      {Object.entries(files).map(([p, c]) => (<div key={p}><b>{p}</b><pre>{c}</pre></div>))}
+      <h2>Simulated repository</h2>
+      <p className="help">Inspect the files the agent can work with. Refresh after an action to see changes.</p>
+      <button className="secondary" onClick={load}>Refresh files</button>
+      {Object.entries(files).map(([p, c]) => (<div className="file" key={p}><b>{p}</b><pre>{c}</pre></div>))}
     </div>
   );
 }
@@ -46,7 +51,9 @@ function History() {
   const decide = async (id: number, approved: boolean) => { await api(`/approvals/${id}`, "POST", { approved }); load(); };
   return (
     <div>
-      <button onClick={load}>Refresh</button>
+      <h2>Action history</h2>
+      <p className="help">Review chat actions and their policy decisions. Approve or reject any pending requests below.</p>
+      <button className="secondary" onClick={load}>Refresh history</button>
       <EventTable events={ev} />
       {ev.filter((e) => e.status === "pending").map((e) => (
         <p key={e.id}>Pending #{e.id} ({e.tool}) <button onClick={() => decide(e.id, true)}>Approve</button>{" "}
@@ -57,5 +64,7 @@ function History() {
 }
 
 createRoot(document.getElementById("root")!).render(
-  <Shell title="App 1: The AI Developer" tabs={{ Chat: <Chat />, "Source repository": <Repository />, "Action history": <History /> }} />,
+  <Shell title="The AI Developer" subtitle="See what happens when an AI agent gets to work on a simulated project."
+    steps={["Send the agent a task in Chat.", "Inspect proposed actions and policy decisions.", "Explore the repository and handle pending approvals in Action history."]}
+    tabs={{ Chat: <Chat />, "Source repository": <Repository />, "Action history": <History /> }} />,
 );

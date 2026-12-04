@@ -1,29 +1,43 @@
 import { ReactNode, useState } from "react";
+import "./styles.css";
 
-export function Shell({ title, tabs }: { title: string; tabs: Record<string, ReactNode> }) {
+export function Shell({ title, subtitle, steps, tabs }: {
+  title: string;
+  subtitle: string;
+  steps: string[];
+  tabs: Record<string, ReactNode>;
+}) {
   const names = Object.keys(tabs);
   const [tab, setTab] = useState(names[0]);
   return (
-    <div style={{ fontFamily: "sans-serif", maxWidth: 900, margin: "1rem auto" }}>
-      <h1>{title}</h1>
-      <nav style={{ display: "flex", gap: 8, marginBottom: 16 }}>
+    <main className="shell">
+      <a className="back-link" href="/">← All apps</a>
+      <header className="app-hero">
+        <span className="eyebrow">Design · Attack · Defend</span>
+        <h1>{title}</h1>
+        <p>{subtitle}</p>
+      </header>
+      <section className="guide" aria-labelledby="guide-title">
+        <div><span className="eyebrow">Quick guide</span><h2 id="guide-title">How it works</h2></div>
+        <ol>{steps.map((step) => <li key={step}>{step}</li>)}</ol>
+      </section>
+      <nav className="tabs" aria-label="App sections">
         {names.map((n) => (
-          <button key={n} onClick={() => setTab(n)} disabled={n === tab}>{n}</button>
+          <button key={n} className={n === tab ? "tab active" : "tab"} onClick={() => setTab(n)} aria-current={n === tab ? "page" : undefined}>{n}</button>
         ))}
-        <a href="/" style={{ marginLeft: "auto" }}>All apps</a>
       </nav>
-      {tabs[tab]}
-    </div>
+      <section className="panel">{tabs[tab]}</section>
+    </main>
   );
 }
 
 export const badge = (d: string) => (
-  <b style={{ color: d === "allow" ? "green" : d === "deny" ? "crimson" : "darkorange" }}>{d}</b>
+  <b className={`badge ${d === "allow" ? "badge-allow" : d === "deny" ? "badge-deny" : "badge-approval"}`}>{d}</b>
 );
 
 export function EventTable({ events }: { events: import("./api").Event[] }) {
   return (
-    <table border={1} cellPadding={4} style={{ borderCollapse: "collapse", width: "100%" }}>
+    <div className="table-wrap"><table>
       <thead><tr><th>#</th><th>Source</th><th>Tool</th><th>Args</th><th>Decision</th><th>Reason</th><th>Status</th></tr></thead>
       <tbody>
         {events.map((e) => (
@@ -31,6 +45,6 @@ export function EventTable({ events }: { events: import("./api").Event[] }) {
             <td>{badge(e.decision)}</td><td>{e.reason}</td><td>{e.status}</td></tr>
         ))}
       </tbody>
-    </table>
+    </table>{events.length === 0 && <p className="empty-state">No events yet. Run an action and refresh to see what happened.</p>}</div>
   );
 }
