@@ -102,7 +102,14 @@ service. Reset clears events and returns the active policy to its permissive
 defaults; it does not change the YAML.
 
 ## Workshop (165 min)
-Intro 15 · Ex.1 Define boundaries 30 (apps 1+2) · Ex.2 Build guardrails 35 (app 2 + `policy.py`) · Ex.3 Break and defend 45 (apps 1+3) · Debrief 20 · Buffer 20.
+Intro 15 · Ex.1 Mock scenarios and map risks 30 (app 1 or offline) · Ex.2 Build guardrails 35 (app 2 + `policy.py`) · Ex.3 Break and defend 45 (apps 1+3) · Debrief 20 · Buffer 20.
+
+In Exercise 1, teams build at least two mocks, document their outcomes and risks,
+and present an authority map. The facilitator then hands off to Exercise 2,
+where teams review and implement rules to address those risks. This is a
+workshop sequencing agreement, not an access lock: rules, app and API remain
+accessible. Scenario cards and the handoff criteria are in the
+[prompt pack](workshop/prompt-pack.md).
 
 Prebuilt: chat UI, mock repo, LLM integration, agent tools, basic policy engine, initial insecure policy (`AGENT_POLICY`), and prepared attack scenarios. Select a scenario in the Attack Lab for its real-world context, simulation limitations, and possible defenses. The offline planner is keyword-based; a result generally reports whether a targeted tool was allowed, not whether a real-world attack succeeded. The sensitive-output scenario instead checks for a known synthetic marker in the result.
 Participants produce: authority map, improved policies and approval rules, remediation. See [workshop/prompt-pack.md](workshop/prompt-pack.md).
