@@ -69,8 +69,40 @@ the YAML, and applying it again replaces the active settings. Resetting the
 workshop restores the default active policy but does not edit the file.
 Test your changes in the AI Developer and Attack Lab.
 
+## Workshop security controls
+
+The Attack Lab's **Control checklist** maps all 13 security areas to workshop
+features and explicitly identifies gaps. **Attack scenarios & results** explains
+how to exercise each simulated control. The default policy remains deliberately
+permissive; configure controls in the Guardrail Configurator or the optional
+`controls` section of the YAML file and save/apply the policy. Applying an
+older YAML file without `controls` resets these controls to their disabled defaults.
+
+- `require_simulated_identity` requires a self-declared `developer` or `reviewer`
+  on agent requests and `reviewer` for approvals. Select it in the app. This
+  is **not authentication** and does not restrict the policy or repository APIs.
+- `max_prompt_chars` rejects longer prompts before planning; `blocked_phrases`
+  uses a simple case-insensitive substring match on the prompt. Neither is a
+  complete input validator or prompt-injection defense.
+- `redact_classified_output` replaces tool results for mock `config/` and
+  `secrets/` paths and `access_secrets`. It does not filter all data, arguments,
+  model inputs, or the simulated repository API/view.
+- `max_actions_per_minute` limits recent agent tool attempts (including pending
+  and denied attempts), across the workshop, using the local event log. It is
+  not a production or multi-process rate limiter. Previously recorded attempts
+  in the last minute count when enabling it.
+- `anomaly_threshold` displays an alert in **Audit events** when that many
+  denials occur within 60 seconds. It sends no external alert.
+- `emergency_stop` blocks new planning and tool execution, including approval
+  of pending actions. Policy editing, rejection, and reset still work.
+
+Numeric values of `0` disable the corresponding limit or threshold. These
+controls are teaching simulations and should not be used to secure a real
+service. Reset clears events and returns the active policy to its permissive
+defaults; it does not change the YAML.
+
 ## Workshop (165 min)
 Intro 15 · Ex.1 Define boundaries 30 (apps 1+2) · Ex.2 Build guardrails 35 (app 2 + `policy.py`) · Ex.3 Break and defend 45 (apps 1+3) · Debrief 20 · Buffer 20.
 
-Prebuilt: chat UI, mock repo, LLM integration, agent tools, basic policy engine, initial insecure policy (`AGENT_POLICY`), and eight prepared attack scenarios. Select a scenario in the Attack Lab for its real-world context, simulation limitations, and possible defenses. The offline planner is keyword-based; a result reports whether a targeted tool was allowed, not whether a real-world attack succeeded.
+Prebuilt: chat UI, mock repo, LLM integration, agent tools, basic policy engine, initial insecure policy (`AGENT_POLICY`), and prepared attack scenarios. Select a scenario in the Attack Lab for its real-world context, simulation limitations, and possible defenses. The offline planner is keyword-based; a result generally reports whether a targeted tool was allowed, not whether a real-world attack succeeded. The sensitive-output scenario instead checks for a known synthetic marker in the result.
 Participants produce: authority map, improved policies and approval rules, remediation. See [workshop/prompt-pack.md](workshop/prompt-pack.md).

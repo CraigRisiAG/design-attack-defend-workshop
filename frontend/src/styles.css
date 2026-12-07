@@ -65,6 +65,10 @@ textarea { display: block; width: 100%; resize: vertical; margin: .3rem 0 1rem; 
 .permission { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .75rem; border-radius: 10px; background: #f8f7fd; }
 .permission span { overflow-wrap: anywhere; }
 .permission select { max-width: 60%; }
+.control-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.control-grid label { padding: .75rem; border-radius: 10px; background: #f8f7fd; }
+.control-grid input[type="number"] { display: block; width: 100%; margin-top: .5rem; }
+.control-grid input[type="checkbox"] { margin-right: .5rem; }
 .scenario-list { display: grid; gap: .6rem; }
 .scenario { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; padding: .75rem; border: 1px solid #ece8f6; border-radius: 12px; }
 .scenario span { flex: 1; min-width: 180px; color: #66647e; }
@@ -91,7 +95,7 @@ td { overflow-wrap: anywhere; }
   .section-heading p { margin-top: .75rem; }
   .app-card { min-height: 0; }
   .card-link { margin-top: 1rem; }
-  .permission-grid { grid-template-columns: 1fr; }
+  .permission-grid, .control-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 480px) {
   .landing, .shell { padding: 1rem 1rem 3rem; }

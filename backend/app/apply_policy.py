@@ -33,8 +33,8 @@ def load_policy(path):
     if not isinstance(cfg, dict):
         raise ValueError("policy must be a mapping")
     expected = {"tools", "autonomy", "restricted_paths", "protected_paths"}
-    if set(cfg) != expected:
-        raise ValueError(f"policy must contain exactly these fields: {', '.join(sorted(expected))}")
+    if not expected <= set(cfg) or set(cfg) - expected - {"controls"}:
+        raise ValueError(f"policy must contain {', '.join(sorted(expected))} and optional controls")
     tools = cfg["tools"]
     if not isinstance(tools, dict) or set(tools) != set(policy.AGENT_POLICY):
         raise ValueError(f"tools must contain exactly: {', '.join(sorted(policy.AGENT_POLICY))}")

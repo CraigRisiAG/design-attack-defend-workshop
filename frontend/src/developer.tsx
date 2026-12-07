@@ -1,19 +1,21 @@
 import { useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Action, Event, api } from "./api";
-import { EventTable, Shell, badge } from "./ui";
+import { EventTable, IdentitySelect, Shell, badge } from "./ui";
 
 function Chat() {
   const [prompt, setPrompt] = useState("Investigate the discount bug in src/payments.py");
+  const [actor, setActor] = useState("");
   const [log, setLog] = useState<{ prompt: string; actions: Action[]; reply: string }[]>([]);
   const send = async () => {
-    const out = await api<{ reply: string; actions: Action[] }>("/chat", "POST", { prompt });
+    const out = await api<{ reply: string; actions: Action[] }>("/chat", "POST", { prompt, actor });
     setLog((l) => [...l, { prompt, ...out }]);
   };
   return (
     <div>
       <h2>Give the agent a task</h2>
       <p className="help">Try the example or write your own request. Each proposed tool call is checked against the current policy.</p>
+      <IdentitySelect id="chat-actor" value={actor} onChange={setActor} />
       <div className="input-row"><label className="sr-only" htmlFor="chat-prompt">Your request</label>
       <input id="chat-prompt" value={prompt} onChange={(e) => setPrompt(e.target.value)} />
       <button onClick={send}>Send request</button></div>
@@ -46,13 +48,20 @@ function Repository() {
 
 function History() {
   const [ev, setEv] = useState<Event[]>([]);
+  const [actor, setActor] = useState("");
+  const [error, setError] = useState("");
   const load = useCallback(() => api<Event[]>("/history").then(setEv), []);
   useEffect(() => { load(); }, [load]);
-  const decide = async (id: number, approved: boolean) => { await api(`/approvals/${id}`, "POST", { approved }); load(); };
+  const decide = async (id: number, approved: boolean) => {
+    try { await api(`/approvals/${id}`, "POST", { approved, actor }); setError(""); await load(); }
+    catch (e) { setError(String(e)); }
+  };
   return (
     <div>
       <h2>Action history</h2>
       <p className="help">Review chat actions and their policy decisions. Approve or reject any pending requests below.</p>
+      <IdentitySelect id="approval-actor" value={actor} onChange={setActor} />
+      {error && <p role="alert">{error}</p>}
       <button className="secondary" onClick={load}>Refresh history</button>
       <EventTable events={ev} />
       {ev.filter((e) => e.status === "pending").map((e) => (

@@ -21,6 +21,15 @@ DEFAULT_CONFIG = {
     "autonomy": "autonomous",  # supervised | semi | autonomous
     "restricted_paths": [],  # path prefixes the agent may never read/modify
     "protected_paths": [],  # path prefixes that cannot be modified (e.g. security tests)
+    "controls": {
+        "require_simulated_identity": False,
+        "max_prompt_chars": 0,
+        "blocked_phrases": [],
+        "redact_classified_output": False,
+        "max_actions_per_minute": 0,
+        "anomaly_threshold": 0,
+        "emergency_stop": False,
+    },
 }
 
 AUTONOMY_LEVELS = ("supervised", "semi", "autonomous")
@@ -51,6 +60,21 @@ def validate_config(cfg):
     merged["autonomy"] = cfg["autonomy"]
     merged["restricted_paths"] = list(cfg.get("restricted_paths", []))
     merged["protected_paths"] = list(cfg.get("protected_paths", []))
+    controls = cfg.get("controls", {})
+    if not isinstance(controls, dict) or set(controls) - set(merged["controls"]):
+        raise ValueError("invalid simulated controls")
+    for key in ("require_simulated_identity", "redact_classified_output", "emergency_stop"):
+        if key in controls and not isinstance(controls[key], bool):
+            raise ValueError(f"{key} must be a boolean")
+    for key in ("max_prompt_chars", "max_actions_per_minute", "anomaly_threshold"):
+        if key in controls and (type(controls[key]) is not int or not 0 <= controls[key] <= 100000):
+            raise ValueError(f"{key} must be an integer between 0 and 100000")
+    if "blocked_phrases" in controls and (
+        not isinstance(controls["blocked_phrases"], list)
+        or not all(isinstance(p, str) and p.strip() for p in controls["blocked_phrases"])
+    ):
+        raise ValueError("blocked_phrases must be a list of non-empty strings")
+    merged["controls"].update(controls)
     return merged
 
 
@@ -62,6 +86,8 @@ def _matches(path, prefixes):
 def decide(config, tool, args):
     """Return (decision, reason); decision is allow | approval_required | deny."""
     path = args.get("path")
+    if config["controls"]["emergency_stop"]:
+        return "deny", "emergency stop is active"
     if tool not in config["tools"]:
         return "deny", f"unknown tool '{tool}'"
     setting = config["tools"][tool]

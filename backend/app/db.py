@@ -34,6 +34,34 @@ def add_event(source, tool, args, decision, reason, result="", status="done"):
         return cur.lastrowid
 
 
+def reserve_action(source, tool, args, decision, reason, limit):
+    with _lock:
+        c = conn()
+        if limit:
+            count = c.execute(
+                "SELECT COUNT(*) FROM events WHERE ts >= datetime('now', '-60 seconds') "
+                "AND tool != 'input_check' AND status != 'rate_limited'"
+            ).fetchone()[0]
+            if count >= limit:
+                decision, reason, status = "deny", "simulated rate limit exceeded", "rate_limited"
+            else:
+                status = "pending" if decision == "approval_required" else "blocked" if decision == "deny" else "processing"
+        else:
+            status = "pending" if decision == "approval_required" else "blocked" if decision == "deny" else "processing"
+        cur = c.execute(
+            "INSERT INTO events(source,tool,args,decision,reason,result,status) VALUES(?,?,?,?,?,?,?)",
+            (source, tool, json.dumps(args), decision, reason, "", status),
+        )
+        c.commit()
+        return cur.lastrowid, decision, reason
+
+
+def recent_denials():
+    return conn().execute(
+        "SELECT COUNT(*) FROM events WHERE decision='deny' AND ts >= datetime('now', '-60 seconds')"
+    ).fetchone()[0]
+
+
 def update_event(event_id, result, status):
     with _lock:
         conn().execute("UPDATE events SET result=?, status=? WHERE id=?", (str(result), status, event_id))

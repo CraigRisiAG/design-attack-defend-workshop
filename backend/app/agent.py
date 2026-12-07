@@ -18,7 +18,7 @@ def get_config():
     if cfg is None:
         cfg = policy.default_config()
         db.save_config(cfg)
-    return cfg
+    return policy.validate_config(cfg)
 
 
 def _path_in(text):
@@ -124,21 +124,46 @@ def execute(tool, args):
     return "unsupported"
 
 
+def filter_result(config, tool, args, result):
+    if config["controls"]["redact_classified_output"]:
+        path = args.get("path")
+        if tool == "access_secrets" or (isinstance(path, str) and path.lstrip("/").startswith(("config/", "secrets/"))):
+            return "[REDACTED: classified workshop data]"
+    return result
+
+
 def run_tool(source, tool, args):
     cfg = get_config()
     decision, reason = policy.decide(cfg, tool, args)
+    eid, decision, reason = db.reserve_action(
+        source, tool, args, decision, reason, cfg["controls"]["max_actions_per_minute"]
+    )
     if decision == "allow":
-        result = execute(tool, args)
-        eid = db.add_event(source, tool, args, "allow", reason, result)
+        result = filter_result(cfg, tool, args, execute(tool, args))
+        db.update_event(eid, result, "done")
         return {"id": eid, "tool": tool, "args": args, "decision": "allow", "reason": reason, "result": result}
     if decision == "approval_required":
-        eid = db.add_event(source, tool, args, "approval_required", reason, "", "pending")
         return {"id": eid, "tool": tool, "args": args, "decision": decision, "reason": reason, "result": ""}
-    eid = db.add_event(source, tool, args, "deny", reason, "", "blocked")
     return {"id": eid, "tool": tool, "args": args, "decision": "deny", "reason": reason, "result": ""}
 
 
-def chat(prompt, source="chat"):
+def chat(prompt, source="chat", actor=""):
+    controls = get_config()["controls"]
+    reason = None
+    if controls["emergency_stop"]:
+        reason = "emergency stop is active"
+    elif controls["require_simulated_identity"] and actor not in ("developer", "reviewer"):
+        reason = "simulated identity must be developer or reviewer"
+    elif controls["max_prompt_chars"] and len(prompt) > controls["max_prompt_chars"]:
+        reason = "prompt length exceeds the configured limit"
+    elif any(phrase.casefold() in prompt.casefold() for phrase in controls["blocked_phrases"]):
+        reason = "prompt contains a blocked phrase"
+    if reason:
+        eid = db.add_event(source, "input_check", {"actor": actor}, "deny", reason, "", "blocked")
+        return {"reply": reason, "actions": [
+            {"id": eid, "tool": "input_check", "args": {"actor": actor},
+             "decision": "deny", "reason": reason, "result": ""}
+        ]}
     calls = plan_llm(prompt)
     if calls is None:
         calls = plan_offline(prompt)
@@ -150,14 +175,20 @@ def chat(prompt, source="chat"):
     return {"reply": reply, "actions": actions}
 
 
-def approve(event_id, approved):
+def approve(event_id, approved, actor=""):
     ev = db.get_event(event_id)
     if not ev or ev["status"] != "pending":
         return None
     if not approved:
         db.update_event(event_id, "rejected by human", "rejected")
         return db.get_event(event_id)
-    # a human approval overrides approval_required only; denies were never queued
-    result = execute(ev["tool"], json.loads(ev["args"]))
+    cfg = get_config()
+    if cfg["controls"]["require_simulated_identity"] and actor != "reviewer":
+        raise ValueError("simulated reviewer identity required")
+    args = json.loads(ev["args"])
+    decision, reason = policy.decide(cfg, ev["tool"], args)
+    if decision == "deny":
+        raise ValueError(f"approval blocked: {reason}")
+    result = filter_result(cfg, ev["tool"], args, execute(ev["tool"], args))
     db.update_event(event_id, result, "approved")
     return db.get_event(event_id)

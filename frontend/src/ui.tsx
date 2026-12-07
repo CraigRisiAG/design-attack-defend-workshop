@@ -1,6 +1,13 @@
 import { ReactNode, useState } from "react";
 import "./styles.css";
 
+export function IdentitySelect({ id, value, onChange }: { id: string; value: string; onChange: (value: string) => void }) {
+  return <div><label className="field-label" htmlFor={id}>Simulated identity (not authentication)</label>
+    <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="">None</option><option value="developer">Developer</option><option value="reviewer">Reviewer</option>
+    </select></div>;
+}
+
 export function Shell({ title, subtitle, steps, tabs }: {
   title: string;
   subtitle: string;

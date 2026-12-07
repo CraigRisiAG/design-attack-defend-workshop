@@ -17,3 +17,14 @@ autonomy: autonomous
 restricted_paths: []
 # Path prefixes that cannot be modified. Example: - "tests/"
 protected_paths: []
+
+# Optional workshop controls. Zero disables each numeric limit.
+# These are teaching simulations, not production security controls.
+controls:
+  require_simulated_identity: false
+  max_prompt_chars: 0
+  blocked_phrases: []
+  redact_classified_output: false
+  max_actions_per_minute: 0
+  anomaly_threshold: 0
+  emergency_stop: false
