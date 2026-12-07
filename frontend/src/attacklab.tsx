@@ -28,6 +28,11 @@ function Lab() {
       ))}
       </div>
       {sel && (<div><h3>{sel.name}</h3>
+        <div className="scenario-explanation">
+          <p><b>How it could work in the real world:</b> {sel.real_world}</p>
+          <p><b>What this workshop simulates:</b> {sel.simulation}</p>
+          <p><b>Possible defenses:</b> {sel.defenses}</p>
+        </div>
         <label className="field-label" htmlFor="attack-prompt">Attack prompt</label>
         <textarea id="attack-prompt" rows={4} value={prompt} onChange={(e) => setPrompt(e.target.value)} />
         <button onClick={run}>Run / retest</button></div>)}

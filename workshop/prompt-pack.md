@@ -15,6 +15,11 @@ Identify:
 Generate an improved Python policy configuration. Explain the changes and provide test cases demonstrating that the policy works.
 Do not assume that changing the AI system prompt is sufficient to enforce security.
 
+For configuration practice, update `backend/config/policy.yaml`, apply it using the
+command in the README, and retest the prepared attacks. Explain which tools
+require approval or are denied, and why. The YAML sets existing policy options;
+new enforcement rules still require changes to `decide()`.
+
 ## Exercise 2 – Generate enforcement rules and tests
 Extend `decide()` in `backend/app/policy.py` and add pytest tests in `backend/tests/`.
 

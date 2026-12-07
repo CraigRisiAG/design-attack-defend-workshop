@@ -2,6 +2,8 @@ services:
   backend:
     build: ./backend
     ports: ["8000:8000"]
+    volumes:
+      - ./backend/config:/srv/config:ro
     environment:
       - LLM_API_KEY=${LLM_API_KEY:-}
       - LLM_BASE_URL=${LLM_BASE_URL:-https://api.openai.com/v1}

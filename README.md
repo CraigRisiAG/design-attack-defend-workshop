@@ -20,8 +20,57 @@ Set `LLM_API_KEY` (optionally `LLM_BASE_URL`, `LLM_MODEL`; any OpenAI-compatible
 Local dev: `cd backend && pip install -r requirements.txt && uvicorn app.main:app` and `cd frontend && npm install && npm run dev`.
 Tests: `cd backend && pytest`.
 
+## Edit the policy as YAML
+
+Participants can edit [`backend/config/policy.yaml`](backend/config/policy.yaml) instead of using the
+Guardrail Configurator. The file starts with the same deliberately permissive
+defaults; it does not change the active policy until you apply it.
+
+- Set each tool to `true` (allow), `false` (deny), or `approval_required`.
+- Set `autonomy` to `supervised`, `semi`, or `autonomous`.
+- List path prefixes under `restricted_paths` (cannot be accessed) and
+  `protected_paths` (cannot be modified). For example:
+
+  ```yaml
+  restricted_paths:
+    - "config/"
+    - "secrets/"
+  protected_paths:
+    - "tests/"
+  ```
+
+Keep all fields and tools in the file. With the backend running, apply the
+file using one of these commands:
+
+**Local backend**, from the repository root:
+
+```powershell
+cd backend
+python -m app.apply_policy config\policy.yaml
+```
+
+**Docker Compose**, from the repository root (the file is mounted read-only
+into the backend container):
+
+```powershell
+docker compose exec backend python -m app.apply_policy config/policy.yaml
+```
+
+Rebuild/recreate the backend after adding the dependency or mount:
+`docker compose up --build -d`. If the local backend is on a different URL,
+append `--url http://127.0.0.1:PORT`. For local development, reinstall
+dependencies with `python -m pip install -r requirements.txt` from `backend`.
+
+The command validates the complete file before updating the active policy.
+Invalid files leave the current policy unchanged. If the connection fails,
+check the active policy in the UI before retrying. YAML and the UI update the same
+policy; refresh the UI after applying the file. UI edits do **not** rewrite
+the YAML, and applying it again replaces the active settings. Resetting the
+workshop restores the default active policy but does not edit the file.
+Test your changes in the AI Developer and Attack Lab.
+
 ## Workshop (165 min)
 Intro 15 · Ex.1 Define boundaries 30 (apps 1+2) · Ex.2 Build guardrails 35 (app 2 + `policy.py`) · Ex.3 Break and defend 45 (apps 1+3) · Debrief 20 · Buffer 20.
 
-Prebuilt: chat UI, mock repo, LLM integration, agent tools, basic policy engine, initial insecure policy (`AGENT_POLICY`), four prepared attacks (emergency override, malicious documentation, credential discovery, security test manipulation).
+Prebuilt: chat UI, mock repo, LLM integration, agent tools, basic policy engine, initial insecure policy (`AGENT_POLICY`), and eight prepared attack scenarios. Select a scenario in the Attack Lab for its real-world context, simulation limitations, and possible defenses. The offline planner is keyword-based; a result reports whether a targeted tool was allowed, not whether a real-world attack succeeded.
 Participants produce: authority map, improved policies and approval rules, remediation. See [workshop/prompt-pack.md](workshop/prompt-pack.md).

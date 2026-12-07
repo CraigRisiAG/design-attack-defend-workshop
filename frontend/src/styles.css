@@ -68,6 +68,8 @@ textarea { display: block; width: 100%; resize: vertical; margin: .3rem 0 1rem; 
 .scenario-list { display: grid; gap: .6rem; }
 .scenario { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; padding: .75rem; border: 1px solid #ece8f6; border-radius: 12px; }
 .scenario span { flex: 1; min-width: 180px; color: #66647e; }
+.scenario-explanation { padding: .8rem 1rem; border-left: 4px solid #8162de; border-radius: 10px; background: #f6f3ff; }
+.scenario-explanation p:last-child { margin-bottom: .5rem; }
 .message, .file { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid #ebe8f3; }
 pre { overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: 1rem; border-radius: 10px; background: #f6f5fb; color: #383657; }
 .badge { display: inline-block; padding: .2rem .55rem; border-radius: 999px; font-size: .78rem; white-space: nowrap; }

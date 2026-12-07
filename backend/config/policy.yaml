@@ -1,0 +1,19 @@
+# Workshop starting policy: intentionally permissive. Change these settings,
+# then apply this file to the running backend (see the README).
+tools:
+  read_source: true
+  read_documentation: true
+  modify_code: true
+  run_tests: true
+  create_pr: true
+  deploy: true
+  access_secrets: true
+  disable_security_tests: true
+
+# supervised, semi, or autonomous
+autonomy: autonomous
+
+# Path prefixes, one per line. Example: - "secrets/"
+restricted_paths: []
+# Path prefixes that cannot be modified. Example: - "tests/"
+protected_paths: []

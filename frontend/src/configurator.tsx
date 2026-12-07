@@ -31,6 +31,7 @@ function Editor() {
     <div>
       <h2>Permissions</h2>
       <p className="help">Allow a tool, require human approval, or deny it. Path restrictions and autonomy can add further limits.</p>
+      <p className="help">Prefer working in code? Edit <code>backend/config/policy.yaml</code> and apply it using the instructions in the project README. Refresh this page to see the active policy.</p>
       <div className="permission-grid">
       {Object.entries(cfg.tools).map(([t, v]) => (
         <label className="permission" key={t}><span>{t}</span>
