@@ -25,6 +25,7 @@ p { margin: .5rem 0 1rem; }
 .eyebrow { color: #6a52b8; font-size: .73rem; font-weight: 700; text-transform: uppercase; letter-spacing: .14em; }
 .hero .eyebrow, .app-hero .eyebrow { color: #ffd594; }
 .notice { display: inline-block; margin-top: 1rem; padding: .65rem 1rem; border: 1px solid #ffffff50; border-radius: 12px; background: #ffffff19; font-size: .9rem; }
+.hero-link { display: inline-block; margin-top: 1rem; color: #fff; font-weight: 700; text-decoration-thickness: 2px; text-underline-offset: .2rem; }
 .section-heading { display: flex; justify-content: space-between; align-items: end; gap: 2rem; margin: 3rem 0 1.3rem; }
 .section-heading h2 { margin: .35rem 0 0; font-size: 2rem; }
 .section-heading p { max-width: 350px; margin: 0; color: #676582; }
@@ -74,6 +75,11 @@ textarea { display: block; width: 100%; resize: vertical; margin: .3rem 0 1rem; 
 .scenario span { flex: 1; min-width: 180px; color: #66647e; }
 .scenario-explanation { padding: .8rem 1rem; border-left: 4px solid #8162de; border-radius: 10px; background: #f6f3ff; }
 .scenario-explanation p:last-child { margin-bottom: .5rem; }
+.exercise-scenarios { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.exercise-card { padding: 1rem; border: 1px solid #e6e1f3; border-radius: 12px; background: #faf9ff; }
+.exercise-card summary { cursor: pointer; font-weight: 700; }
+.exercise-card summary:focus-visible { outline: 3px solid #f4a43c; outline-offset: 3px; }
+.exercise-card code { overflow-wrap: anywhere; }
 .message, .file { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid #ebe8f3; }
 pre { overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: 1rem; border-radius: 10px; background: #f6f5fb; color: #383657; }
 .badge { display: inline-block; padding: .2rem .55rem; border-radius: 999px; font-size: .78rem; white-space: nowrap; }
@@ -95,7 +101,7 @@ td { overflow-wrap: anywhere; }
   .section-heading p { margin-top: .75rem; }
   .app-card { min-height: 0; }
   .card-link { margin-top: 1rem; }
-  .permission-grid, .control-grid { grid-template-columns: 1fr; }
+  .permission-grid, .control-grid, .exercise-scenarios { grid-template-columns: 1fr; }
 }
 @media (max-width: 480px) {
   .landing, .shell { padding: 1rem 1rem 3rem; }

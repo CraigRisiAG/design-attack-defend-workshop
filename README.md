@@ -105,7 +105,8 @@ defaults; it does not change the YAML.
 Intro 15 · Ex.1 Mock scenarios and map risks 30 (app 1 or offline) · Ex.2 Build guardrails 35 (app 2 + `policy.py`) · Ex.3 Break and defend 45 (apps 1+3) · Debrief 20 · Buffer 20.
 
 In Exercise 1, teams build at least two mocks, document their outcomes and risks,
-and present an authority map. The facilitator then hands off to Exercise 2,
+and present an authority map. Open **Start Exercise 1** on the home page, or
+select **Exercise 1** in the AI Developer app. The facilitator then hands off to Exercise 2,
 where teams review and implement rules to address those risks. This is a
 workshop sequencing agreement, not an access lock: rules, app and API remain
 accessible. Scenario cards and the handoff criteria are in the

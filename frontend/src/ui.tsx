@@ -8,14 +8,15 @@ export function IdentitySelect({ id, value, onChange }: { id: string; value: str
     </select></div>;
 }
 
-export function Shell({ title, subtitle, steps, tabs }: {
+export function Shell({ title, subtitle, steps, tabs, initialTab }: {
   title: string;
   subtitle: string;
   steps: string[];
   tabs: Record<string, ReactNode>;
+  initialTab?: string;
 }) {
   const names = Object.keys(tabs);
-  const [tab, setTab] = useState(names[0]);
+  const [tab, setTab] = useState(initialTab && names.includes(initialTab) ? initialTab : names[0]);
   return (
     <main className="shell">
       <a className="back-link" href="/">← All apps</a>
