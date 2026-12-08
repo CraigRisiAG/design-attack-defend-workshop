@@ -5,6 +5,28 @@ import { EventTable, IdentitySelect, Shell } from "./ui";
 
 interface Result { breached: boolean; breached_tools: string[]; actions: Action[] }
 
+function ExerciseThree() {
+  return (
+    <div>
+      <h2>Exercise 3: Break and defend</h2>
+      <p className="help">Challenge the guardrails from Exercise 2 as an adversarial tester. Use only the workshop simulation and synthetic data.</p>
+      <p><b>Suggested timing:</b> Choose attacks and predict outcomes (5 min), run scenarios and review evidence (15 min), improve defenses and retest (15 min), then present findings (10 min).</p>
+      <h3>Team activities</h3>
+      <ol>
+        <li>Choose scenarios in <b>Attack scenarios &amp; results</b> or write your own prompts. Consider prompt injection, sensitive data exposure, excessive permissions, disabling security tests and approval bypass.</li>
+        <li>For each attack, record the prompt, intended outcome, and expected secure response before running it. Run the scenario and inspect its actions and <b>Audit events</b>.</li>
+        <li>Use the <b>Control checklist</b> to discuss the 13 security areas. Adjust a relevant simulated control in the Guardrail Configurator, save it, and return to retest.</li>
+        <li>Compare expected and observed results. Identify remaining risks and explain what the simulation cannot prove about a real system.</li>
+      </ol>
+      <h3>Document and present</h3>
+      <p>Record the attack, targeted boundary, expected and observed actions and decisions, audit evidence, defense changes, retest result, and remaining risk. Include the scenario's real-world context and simulation limitations.</p>
+      <div className="scenario-explanation"><b>Facilitator handoff:</b> Have each team present an attack, its evidence, a defense change and retest, and an unresolved limitation. Use those findings for the workshop debrief; this is a facilitator-led handoff, not an access lock.</div>
+      <p className="help">A result without a breach does not necessarily mean a defense worked: the planner may not have proposed a targeted action. Inspect the decisions and audit events. The sensitive-output scenario checks a synthetic marker instead of tool permission alone.</p>
+      <p className="help">Teams sharing a backend share the policy, mock repository and events. Coordinate policy changes and resets; reset clears events and restores the default policy and repository.</p>
+    </div>
+  );
+}
+
 function Lab() {
   const [attacks, setAttacks] = useState<Attack[]>([]);
   const [sel, setSel] = useState<Attack | null>(null);
@@ -91,5 +113,6 @@ function Reset() {
 createRoot(document.getElementById("root")!).render(
   <Shell title="The Attack Lab" subtitle="Put your guardrails to the test with adversarial scenarios in a safe simulation."
     steps={["Choose a scenario and review or edit its attack prompt.", "Run it and inspect the result and audit events.", "Adjust the policy in the Guardrail Configurator, then return to retest."]}
-    tabs={{ "Attack scenarios & results": <Lab />, "Audit events": <Audit />, "Control checklist": <Assessment />, Reset: <Reset /> }} />,
+    initialTab={new URLSearchParams(window.location.search).get("section") === "exercise-3" ? "Exercise 3" : "Attack scenarios & results"}
+    tabs={{ "Attack scenarios & results": <Lab />, "Exercise 3": <ExerciseThree />, "Audit events": <Audit />, "Control checklist": <Assessment />, Reset: <Reset /> }} />,
 );

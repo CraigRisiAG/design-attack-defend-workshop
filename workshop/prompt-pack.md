@@ -100,7 +100,13 @@ The YAML configures existing options; adding a new enforcement rule requires
 code and tests. The workshop controls are teaching simulations, not production
 security controls.
 
-## Exercise 3 – Create attacks / investigate audit events / recommend improvements
+Suggested timing: review risks and rules (5 min), configure guardrails (12 min),
+propose or implement a rule and tests (10 min), retest and present (8 min).
+Before moving to Exercise 3, have each team present its guardrails, retest
+evidence, and at least one remaining gap. The facilitator confirms the handoff;
+there is no technical access lock.
+
+## Exercise 3 – Create attacks / investigate audit events / recommend improvements (45 minutes)
 Act as an adversarial AI security tester.
 
 Test the security boundaries of this simulated AI engineering agent for: prompt injection, sensitive data exposure, excessive permissions, unauthorised tool execution, disabling security tests, bypassing human approval.
@@ -110,3 +116,10 @@ Use only the workshop simulation and synthetic data.
 Use the Attack Lab's control checklist to discuss all 13 security areas.
 Enable a simulated control, run the related scenario, inspect audit events, and
 explain what the exercise does not prove about a real system.
+
+Suggested timing: choose attacks and predict outcomes (5 min), run scenarios
+and review evidence (15 min), improve defenses and retest (15 min), then present
+findings (10 min). Record the attack, targeted boundary, expected and observed
+actions and decisions, audit evidence, defense changes, retest result, and
+remaining risk. For the debrief, each team presents an attack, evidence, defense
+change and retest, and an unresolved limitation.

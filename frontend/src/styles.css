@@ -26,6 +26,7 @@ p { margin: .5rem 0 1rem; }
 .hero .eyebrow, .app-hero .eyebrow { color: #ffd594; }
 .notice { display: inline-block; margin-top: 1rem; padding: .65rem 1rem; border: 1px solid #ffffff50; border-radius: 12px; background: #ffffff19; font-size: .9rem; }
 .hero-link { display: inline-block; margin-top: 1rem; color: #fff; font-weight: 700; text-decoration-thickness: 2px; text-underline-offset: .2rem; }
+.exercise-links { display: flex; flex-wrap: wrap; column-gap: 1.5rem; }
 .section-heading { display: flex; justify-content: space-between; align-items: end; gap: 2rem; margin: 3rem 0 1.3rem; }
 .section-heading h2 { margin: .35rem 0 0; font-size: 2rem; }
 .section-heading p { max-width: 350px; margin: 0; color: #676582; }

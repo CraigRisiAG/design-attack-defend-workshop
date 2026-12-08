@@ -6,6 +6,27 @@ import { EventTable, Shell } from "./ui";
 const opt = (v: boolean | string) => (v === true ? "allow" : v === false ? "deny" : "approval_required");
 const parse = (s: string) => (s === "allow" ? true : s === "deny" ? false : "approval_required");
 
+function ExerciseTwo() {
+  return (
+    <div>
+      <h2>Exercise 2: Build guardrails and tests</h2>
+      <p className="help">Use your Exercise 1 scenario notes and authority map to turn identified risks into boundaries for the simulated agent.</p>
+      <p><b>Suggested timing:</b> Review risks and rules (5 min), configure guardrails (12 min), propose or implement an additional rule and tests (10 min), then retest and present (8 min).</p>
+      <h3>Team activities</h3>
+      <ol>
+        <li>Compare your authority map with the current permissions and <code>backend/app/policy.py</code>. Identify which risks are not yet addressed.</li>
+        <li>Open <b>Permissions &amp; data</b> to configure and save tool permissions, autonomy and path restrictions. Alternatively, edit and apply <code>backend/config/policy.yaml</code> using the README instructions.</li>
+        <li>For a boundary the existing options cannot express, propose or implement a rule in <code>decide()</code> and add focused tests in <code>backend/tests/</code>. A system prompt alone is not enforcement.</li>
+        <li>Retest the Exercise 1 mocks in the AI Developer where supported; reason through offline mocks separately. Record expected and observed outcomes.</li>
+      </ol>
+      <h3>Document and present</h3>
+      <p>For each risk, record the chosen rule, why it is appropriate, its expected and observed outcome, test evidence, and any remaining risk or simulation limitation.</p>
+      <div className="scenario-explanation"><b>Facilitator handoff:</b> Ask each team to present its guardrails, evidence from retesting, and at least one remaining gap. Once the facilitator confirms the work is ready, move to Exercise 3 in the Attack Lab. This is a workshop agreement, not a technical access lock.</div>
+      <p className="help">The UI and YAML update the shared active policy; applying YAML does not happen automatically. Teams using the same backend share policy, mock repository and events, so coordinate before changing or resetting them. Workshop controls are simulations, not production security.</p>
+    </div>
+  );
+}
+
 function Editor() {
   const [cfg, setCfg] = useState<Config | null>(null);
   const [msg, setMsg] = useState("");
@@ -83,4 +104,5 @@ function Editor() {
 createRoot(document.getElementById("root")!).render(<Shell title="The Guardrail Configurator"
   subtitle="Turn your authority map into enforceable boundaries for the agent."
   steps={["Choose which tools to allow, deny, or send for approval.", "Set autonomy and add any restricted or protected path prefixes.", "Save your policy, then try it in the AI Developer or Attack Lab."]}
-  tabs={{ "Permissions & data": <Editor /> }} />);
+  initialTab={new URLSearchParams(window.location.search).get("section") === "exercise-2" ? "Exercise 2" : "Permissions & data"}
+  tabs={{ "Permissions & data": <Editor />, "Exercise 2": <ExerciseTwo /> }} />);
