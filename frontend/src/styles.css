@@ -30,11 +30,12 @@ p { margin: .5rem 0 1rem; }
 .section-heading { display: flex; justify-content: space-between; align-items: end; gap: 2rem; margin: 3rem 0 1.3rem; }
 .section-heading h2 { margin: .35rem 0 0; font-size: 2rem; }
 .section-heading p { max-width: 350px; margin: 0; color: #676582; }
-.app-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+.app-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
 .app-card { display: flex; flex-direction: column; min-height: 250px; padding: 1.5rem; border: 1px solid #e5e0f3; border-top: 5px solid #8162de; border-radius: 18px; background: white; color: inherit; text-decoration: none; box-shadow: 0 8px 24px #42397e0c; transition: transform .18s, box-shadow .18s; }
 .app-card:hover { transform: translateY(-4px); box-shadow: 0 14px 30px #42397e1a; }
 .configurator-card { border-top-color: #31bfa0; }
 .attack-card { border-top-color: #f0916d; }
+.coding-card { border-top-color: #d6a53c; }
 .app-card h3 { display: flex; justify-content: space-between; gap: .5rem; font-size: 1.35rem; }
 .app-card h3 span { color: #8a79c8; }
 .app-card p { color: #676582; }
@@ -94,6 +95,9 @@ th { color: #696184; background: #f8f7fd; }
 td { overflow-wrap: anywhere; }
 .empty-state { color: #77718d; padding: 1rem; border-radius: 10px; background: #f8f7fd; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+@media (max-width: 1000px) {
+  .app-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 750px) {
   .app-grid, .guide ol { grid-template-columns: 1fr; }
   .guide { grid-template-columns: 1fr; gap: .5rem; }
