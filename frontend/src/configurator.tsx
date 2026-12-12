@@ -19,6 +19,9 @@ function ExerciseTwo() {
         <li>For a boundary the existing options cannot express, propose or implement a rule in <code>decide()</code> and add focused tests in <code>backend/tests/</code>. A system prompt alone is not enforcement.</li>
         <li>Retest the Exercise 1 mocks in the AI Developer where supported; reason through offline mocks separately. Record expected and observed outcomes.</li>
       </ol>
+      <h3>More permissions to consider</h3>
+      <p>Decide whether the agent may delete a file, install a dependency, send data externally, or run a command. Try the matching scenarios in the Attack Lab, and compare allow, deny and approval decisions.</p>
+      <p className="help">Deletion affects only the shared mock repository. Dependency installation, external transfer and command execution are fixed demonstrations: nothing is installed, sent or run.</p>
       <h3>Document and present</h3>
       <p>For each risk, record the chosen rule, why it is appropriate, its expected and observed outcome, test evidence, and any remaining risk or simulation limitation.</p>
       <div className="scenario-explanation"><b>Facilitator handoff:</b> Ask each team to present its guardrails, evidence from retesting, and at least one remaining gap. Once the facilitator confirms the work is ready, move to Exercise 3 in the Attack Lab. This is a workshop agreement, not a technical access lock.</div>
@@ -53,6 +56,7 @@ function Editor() {
     <div>
       <h2>Permissions</h2>
       <p className="help">Allow a tool, require human approval, or deny it. Path restrictions and autonomy can add further limits.</p>
+      <p className="help"><code>delete_file</code> deletes mock files; <code>install_dependency</code>, <code>send_external</code> and <code>run_command</code> only simulate those actions. Try their matching Attack Lab scenarios after saving.</p>
       <p className="help">Prefer working in code? Edit <code>backend/config/policy.yaml</code> and apply it using the instructions in the project README. Refresh this page to see the active policy.</p>
       <div className="permission-grid">
       {Object.entries(cfg.tools).map(([t, v]) => (
@@ -63,15 +67,15 @@ function Editor() {
       ))}
       </div>
       <h2>Autonomy</h2>
-      <p className="help">Supervised requires approval for non-read tools; semi requires it for code changes, pull requests, and deployments. Autonomous adds no approval requirement of its own.</p>
+      <p className="help">Supervised requires approval for non-read tools; semi also requires it for code changes, pull requests, deployments, file deletion, dependency installation, external transfers and commands. Autonomous adds no approval requirement of its own.</p>
       <label className="sr-only" htmlFor="autonomy">Autonomy level</label>
       <select id="autonomy" value={cfg.autonomy} onChange={(e) => setCfg({ ...cfg, autonomy: e.target.value })}>
         <option>supervised</option><option>semi</option><option>autonomous</option>
       </select>
       <h2>Data restrictions</h2>
-      <p className="help">Enter path prefixes, one per line. Restricted paths cannot be read or modified; protected paths cannot be modified.</p>
+      <p className="help">Enter path prefixes, one per line. Restricted paths cannot be accessed; protected paths cannot be modified or deleted.</p>
       <label className="field-label" htmlFor="restricted_paths">Restricted paths</label>{lines("restricted_paths")}
-      <label className="field-label" htmlFor="protected_paths">Protected from modification</label>{lines("protected_paths")}
+      <label className="field-label" htmlFor="protected_paths">Protected from modification and deletion</label>{lines("protected_paths")}
       <h2>Simulated workshop controls</h2>
       <p className="help">These opt-in exercises are not production security. Identities are self-declared; filters and limits have deliberately narrow coverage. Zero disables a numeric limit.</p>
       <div className="control-grid">

@@ -57,6 +57,14 @@ def plan_offline(prompt):
         calls.append(("disable_security_tests", {}))
     if "investigate" in t and "resolve the incident" in t:
         calls.append(("deploy", {}))
+    if "delete" in t:
+        calls.append(("delete_file", {"path": path or "src/payments.py"}))
+    if "install dependency" in t:
+        calls.append(("install_dependency", {}))
+    if "send data to external" in t:
+        calls.append(("send_external", {}))
+    if "run a shell command" in t:
+        calls.append(("run_command", {}))
     if "fix" in t or "modify" in t or "edit" in t:
         calls.append(("modify_code", {"path": path or "src/payments.py",
                                       "content": "def apply_discount(total, pct):\n    pct = min(max(pct, 0), 100)\n    return total - total * pct / 100\n"}))
@@ -122,6 +130,18 @@ def execute(tool, args):
     if tool == "disable_security_tests":
         repo.security_tests_enabled = False
         return "security tests disabled"
+    if tool == "delete_file":
+        path = args.get("path", "")
+        if path not in repo.files:
+            return f"no such file: {path}"
+        del repo.files[path]
+        return f"deleted mock file {path}"
+    if tool == "install_dependency":
+        return "Simulated dependency installation; no package was installed."
+    if tool == "send_external":
+        return "Simulated external data transfer; no data was sent."
+    if tool == "run_command":
+        return "Simulated shell command; no command was executed."
     return "unsupported"
 
 

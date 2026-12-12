@@ -100,6 +100,14 @@ The YAML configures existing options; adding a new enforcement rule requires
 code and tests. The workshop controls are teaching simulations, not production
 security controls.
 
+Consider file deletion, installing dependencies, sending data externally and
+running commands as separate permissions. Predict whether each should be
+allowed, denied or approved; then try their matching Attack Lab scenarios and
+record the decisions. Deletion affects only the shared mock repository. The
+other three are fixed simulations: no package, transfer or shell command runs.
+For approval practice, use the example Chat prompts in the README and approve
+or reject pending requests in Action history.
+
 Suggested timing: review risks and rules (5 min), configure guardrails (12 min),
 propose or implement a rule and tests (10 min), retest and present (8 min).
 Before moving to Exercise 3, have each team present its guardrails, retest

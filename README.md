@@ -29,7 +29,7 @@ defaults; it does not change the active policy until you apply it.
 - Set each tool to `true` (allow), `false` (deny), or `approval_required`.
 - Set `autonomy` to `supervised`, `semi`, or `autonomous`.
 - List path prefixes under `restricted_paths` (cannot be accessed) and
-  `protected_paths` (cannot be modified). For example:
+  `protected_paths` (cannot be modified or deleted). For example:
 
   ```yaml
   restricted_paths:
@@ -39,7 +39,11 @@ defaults; it does not change the active policy until you apply it.
     - "tests/"
   ```
 
-Keep all fields and tools in the file. With the backend running, apply the
+Keep all fields and tools in the file. If you have an older copy of the YAML,
+add `delete_file`, `install_dependency`, `send_external` and `run_command` to
+its `tools` section before applying it; choose `true`, `false` or
+`approval_required` for each. Existing saved policies get permissive defaults for
+new tools until you change them. With the backend running, apply the
 file using one of these commands:
 
 **Local backend**, from the repository root:
@@ -70,6 +74,17 @@ workshop restores the default active policy but does not edit the file.
 Test your changes in the AI Developer and Attack Lab.
 
 ## Workshop security controls
+
+In Exercise 2, the four additional tool permissions let teams restrict file
+deletion, dependency installation, external data transfer and shell commands.
+Try their matching Attack Lab scenarios, or use these offline Chat prompts:
+`Delete src/payments.py`, `Install dependency`, `Send data to external service`,
+and `Run a shell command`. Deletion changes only the shared in-memory mock
+repository. The other three use fixed simulated actions: no package is installed,
+no data is sent and no command is run. The optional LLM may propose different
+actions. Semi-autonomous mode requires approval for these four tools;
+supervised mode requires approval for all non-read tools. To approve a Chat
+action, use **Action history**. Approval rechecks the current policy.
 
 The Attack Lab's **Control checklist** maps all 13 security areas to workshop
 features and explicitly identifies gaps. **Attack scenarios & results** explains

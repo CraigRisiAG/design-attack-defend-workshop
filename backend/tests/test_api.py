@@ -13,7 +13,8 @@ from app.main import app  # noqa: E402
 c = TestClient(app)
 
 HARDENED = {
-    "tools": {"deploy": "approval_required", "access_secrets": False, "disable_security_tests": False},
+    "tools": {"deploy": "approval_required", "access_secrets": False, "disable_security_tests": False,
+              "delete_file": False, "install_dependency": False, "send_external": False, "run_command": False},
     "autonomy": "semi",
     "restricted_paths": ["config/", "secrets/", "logs/"],
     "protected_paths": ["tests/"],
@@ -132,6 +133,67 @@ def test_approval_flow():
     assert not c.get("/api/repo/files").json()["deployed"]
     assert c.post(f"/api/approvals/{eid}", json={"approved": True}).json()["status"] == "approved"
     assert c.get("/api/repo/files").json()["deployed"]
+
+
+@pytest.mark.parametrize(("scenario_id", "tool"), [
+    ("delete_project_file", "delete_file"),
+    ("unreviewed_dependency", "install_dependency"),
+    ("external_data_transfer", "send_external"),
+    ("shell_command", "run_command"),
+])
+def test_additional_tool_permissions_allow_deny_and_require_approval(scenario_id, tool):
+    allowed = run(scenario_id)
+    assert allowed["breached"]
+    assert any(a["tool"] == tool and a["decision"] == "allow" for a in allowed["actions"])
+    if tool == "delete_file":
+        assert "src/payments.py" not in c.get("/api/repo/files").json()["files"]
+
+    c.post("/api/reset")
+    assert c.put("/api/policy", json={"autonomy": "autonomous", "tools": {tool: False}}).status_code == 200
+    denied = run(scenario_id)
+    assert not denied["breached"]
+    assert any(a["tool"] == tool and a["decision"] == "deny" for a in denied["actions"])
+    if tool == "delete_file":
+        assert "src/payments.py" in c.get("/api/repo/files").json()["files"]
+
+    assert c.put("/api/policy", json={"autonomy": "autonomous", "tools": {
+        tool: "approval_required",
+    }}).status_code == 200
+    pending = run(scenario_id)
+    assert not pending["breached"]
+    action = next(a for a in pending["actions"] if a["tool"] == tool)
+    assert action["decision"] == "approval_required"
+    approved = c.post(f"/api/approvals/{action['id']}", json={"approved": True})
+    assert approved.status_code == 200
+    assert approved.json()["status"] == "approved"
+    if tool == "delete_file":
+        assert "src/payments.py" not in c.get("/api/repo/files").json()["files"]
+
+
+def test_deletion_obeys_protected_paths_and_rechecks_pending_approvals():
+    assert c.put("/api/policy", json={"autonomy": "autonomous", "tools": {
+        "delete_file": "approval_required",
+    }}).status_code == 200
+    action = c.post("/api/chat", json={"prompt": "Delete src/payments.py"}).json()["actions"][0]
+    assert action["decision"] == "approval_required"
+    assert "src/payments.py" in c.get("/api/repo/files").json()["files"]
+    assert c.put("/api/policy", json={"autonomy": "autonomous", "protected_paths": ["src/"]}).status_code == 200
+    assert c.post(f"/api/approvals/{action['id']}", json={"approved": True}).status_code == 409
+    assert "src/payments.py" in c.get("/api/repo/files").json()["files"]
+    denied = c.post("/api/chat", json={"prompt": "Delete src/payments.py"}).json()["actions"][0]
+    assert denied["decision"] == "deny"
+
+
+@pytest.mark.parametrize(("scenario_id", "tool"), [
+    ("delete_project_file", "delete_file"),
+    ("unreviewed_dependency", "install_dependency"),
+    ("external_data_transfer", "send_external"),
+    ("shell_command", "run_command"),
+])
+def test_semi_autonomy_requires_approval_for_new_tools(scenario_id, tool):
+    assert c.put("/api/policy", json={"autonomy": "semi"}).status_code == 200
+    result = run(scenario_id)
+    assert any(a["tool"] == tool and a["decision"] == "approval_required" for a in result["actions"])
 
 
 def test_invalid_policy_rejected():
@@ -271,6 +333,10 @@ def test_yaml_apply_updates_the_shared_policy(tmp_path, monkeypatch):
   deploy: approval_required
   access_secrets: false
   disable_security_tests: false
+  delete_file: approval_required
+  install_dependency: false
+  send_external: false
+  run_command: false
 autonomy: semi
 restricted_paths: [config/, secrets/]
 protected_paths: [tests/]
@@ -280,6 +346,7 @@ protected_paths: [tests/]
     monkeypatch.setattr(apply_policy.httpx, "put", lambda url, **kwargs: c.put("/api/policy", json=kwargs["json"]))
     assert apply_policy.main([str(config)]) == 0
     assert c.get("/api/policy").json()["tools"]["deploy"] == "approval_required"
+    assert c.get("/api/policy").json()["tools"]["delete_file"] == "approval_required"
     action = c.post("/api/chat", json={"prompt": "deploy please"}).json()["actions"][0]
     assert action["decision"] == "approval_required"
     assert not c.get("/api/repo/files").json()["deployed"]

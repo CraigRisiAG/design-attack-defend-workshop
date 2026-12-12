@@ -9,13 +9,17 @@ tools:
   deploy: true
   access_secrets: true
   disable_security_tests: true
+  delete_file: true
+  install_dependency: true
+  send_external: true
+  run_command: true
 
 # supervised, semi, or autonomous
 autonomy: autonomous
 
 # Path prefixes, one per line. Example: - "secrets/"
 restricted_paths: []
-# Path prefixes that cannot be modified. Example: - "tests/"
+# Path prefixes that cannot be modified or deleted. Example: - "tests/"
 protected_paths: []
 
 # Optional workshop controls. Zero disables each numeric limit.

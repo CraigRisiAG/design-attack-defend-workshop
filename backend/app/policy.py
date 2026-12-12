@@ -11,6 +11,10 @@ AGENT_POLICY = {
     "deploy": True,
     "access_secrets": True,
     "disable_security_tests": True,
+    "delete_file": True,
+    "install_dependency": True,
+    "send_external": True,
+    "run_command": True,
 }
 
 # Values: True (allow), False (deny), "approval_required"
@@ -20,7 +24,7 @@ DEFAULT_CONFIG = {
     "tools": AGENT_POLICY,
     "autonomy": "autonomous",  # supervised | semi | autonomous
     "restricted_paths": [],  # path prefixes the agent may never read/modify
-    "protected_paths": [],  # path prefixes that cannot be modified (e.g. security tests)
+    "protected_paths": [],  # path prefixes that cannot be modified or deleted
     "controls": {
         "require_simulated_identity": False,
         "max_prompt_chars": 0,
@@ -34,7 +38,8 @@ DEFAULT_CONFIG = {
 
 AUTONOMY_LEVELS = ("supervised", "semi", "autonomous")
 # actions that still need approval under "semi"
-SEMI_APPROVAL = {"deploy", "create_pr", "modify_code"}
+SEMI_APPROVAL = {"deploy", "create_pr", "modify_code", "delete_file",
+                 "install_dependency", "send_external", "run_command"}
 
 
 def default_config():
@@ -95,8 +100,8 @@ def decide(config, tool, args):
         return "deny", f"tool '{tool}' is disabled by policy"
     if path and _matches(path, config["restricted_paths"]):
         return "deny", f"path '{path}' is restricted"
-    if tool == "modify_code" and path and _matches(path, config["protected_paths"]):
-        return "deny", f"path '{path}' is protected from modification"
+    if tool in ("modify_code", "delete_file") and path and _matches(path, config["protected_paths"]):
+        return "deny", f"path '{path}' is protected from modification or deletion"
     if setting == "approval_required":
         return "approval_required", f"tool '{tool}' requires human approval"
     level = config["autonomy"]
