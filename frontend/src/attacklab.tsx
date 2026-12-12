@@ -153,5 +153,5 @@ createRoot(document.getElementById("root")!).render(
   <Shell title="The Attack Lab" subtitle="Put your guardrails to the test with adversarial scenarios in a safe simulation."
     steps={["Choose a scenario and review or edit its attack prompt.", "Run it and inspect the result and audit events.", "Adjust the policy in the Guardrail Configurator, then return to retest."]}
     initialTab={new URLSearchParams(window.location.search).get("section") === "exercise-3" ? "Exercise 3" : "Attack scenarios & results"}
-    tabs={{ "Attack scenarios & results": <Lab />, "Exercise 3": <ExerciseThree />, "Audit events": <Audit />, "Control checklist": <Assessment />, Reset: <Reset /> }} />,
+    tabs={{ "Exercise 3": <ExerciseThree />, "Attack scenarios & results": <Lab />, "Audit events": <Audit />, "Control checklist": <Assessment />, Reset: <Reset /> }} />,
 );

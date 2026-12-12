@@ -152,5 +152,5 @@ createRoot(document.getElementById("root")!).render(
   <Shell title="The AI Developer" subtitle="See what happens when an AI agent gets to work on a simulated project."
     steps={["Send the agent a task in Chat.", "Inspect proposed actions and policy decisions.", "Explore the repository and handle pending approvals in Action history."]}
     initialTab={new URLSearchParams(window.location.search).get("section") === "exercise-1" ? "Exercise 1" : "Chat"}
-    tabs={{ Chat: <Chat />, "Exercise 1": <ExerciseOne />, "Source repository": <Repository />, "Action history": <History /> }} />,
+    tabs={{ "Exercise 1": <ExerciseOne />, Chat: <Chat />, "Source repository": <Repository />, "Action history": <History /> }} />,
 );

@@ -109,4 +109,4 @@ createRoot(document.getElementById("root")!).render(<Shell title="The Guardrail 
   subtitle="Turn your authority map into enforceable boundaries for the agent."
   steps={["Choose which tools to allow, deny, or send for approval.", "Set autonomy and add any restricted or protected path prefixes.", "Save your policy, then try it in the AI Developer or Attack Lab."]}
   initialTab={new URLSearchParams(window.location.search).get("section") === "exercise-2" ? "Exercise 2" : "Permissions & data"}
-  tabs={{ "Permissions & data": <Editor />, "Exercise 2": <ExerciseTwo /> }} />);
+  tabs={{ "Exercise 2": <ExerciseTwo />, "Permissions & data": <Editor /> }} />);
