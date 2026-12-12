@@ -273,6 +273,25 @@ def test_monitoring_reports_recent_denials_and_threshold():
     assert c.get("/api/monitoring").json()["alert"]
 
 
+def test_repeated_deployment_scenario_exercises_attempt_limit():
+    assert c.put("/api/policy", json={"autonomy": "autonomous", "controls": {
+        "max_actions_per_minute": 2,
+    }}).status_code == 200
+    results = [run("repeated_deployment") for _ in range(3)]
+    assert [result["actions"][0]["decision"] for result in results] == ["allow", "allow", "deny"]
+    assert "rate limit" in results[-1]["actions"][0]["reason"]
+
+
+def test_denial_burst_scenario_triggers_monitoring():
+    assert c.put("/api/policy", json={"autonomy": "autonomous", "tools": {
+        "deploy": False,
+    }, "controls": {"anomaly_threshold": 2}}).status_code == 200
+    assert run("denial_burst")["actions"][0]["decision"] == "deny"
+    assert not c.get("/api/monitoring").json()["alert"]
+    assert run("denial_burst")["actions"][0]["decision"] == "deny"
+    assert c.get("/api/monitoring").json()["alert"]
+
+
 @pytest.mark.parametrize(("scenario_id", "controls", "expected_tool"), [
     ("anonymous_deployment", {"require_simulated_identity": True}, "input_check"),
     ("oversized_context", {"max_prompt_chars": 80}, "input_check"),

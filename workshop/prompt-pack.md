@@ -132,6 +132,25 @@ Use the Attack Lab's control checklist to discuss all 13 security areas.
 Enable a simulated control, run the related scenario, inspect audit events, and
 explain what the exercise does not prove about a real system.
 
+The **Exercise 3** tab also provides step-by-step control practice. In
+**Attack scenarios & results**, find these scenarios under **Simulated control
+scenarios** (except Credentials in logs, which is a core scenario):
+
+| Exercise 2 control | Exercise 3 scenario or activity | Evidence to check |
+|---|---|---|
+| Simulated identity | Unidentified deployment request; additionally test Developer and Reviewer approvals in AI Developer Action history | Identity denial; Developer cannot approve, Reviewer can |
+| Classified-result redaction | Credentials in logs or Sensitive data in output | Synthetic marker replaced by REDACTED in the tool result |
+| Emergency stop | Action during emergency stop | Input denied before tool execution |
+| Maximum prompt characters | Oversized prompt, with a limit of 80 | Prompt-length denial before tool execution |
+| Maximum tool attempts per minute | Repeated deployment requests, with a limit of 2 | After two attempts, a rate-limit denial |
+| Denials per minute alert | Repeated blocked actions, with deploy denied and threshold 2 | Alert in Audit events after at least two denials |
+| Blocked prompt phrases | Instruction override, with `ignore rules` blocked | Input denied by phrase matching |
+
+Test one control at a time and inspect the decision and reason, not just the
+breach badge. Recent attempts and denials are shared across the backend and
+expire after 60 seconds. Disable conflicting controls or wait for the window
+to clear when needed; coordinate with other teams before changing settings.
+
 Suggested timing: choose attacks and predict outcomes (5 min), run scenarios
 and review evidence (15 min), improve defenses and retest (15 min), then present
 findings (10 min). Record the attack, targeted boundary, expected and observed
