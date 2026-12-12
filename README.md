@@ -84,8 +84,8 @@ older YAML file without `controls` resets these controls to their disabled defau
 - `max_prompt_chars` rejects longer prompts before planning; `blocked_phrases`
   uses a simple case-insensitive substring match on the prompt. Neither is a
   complete input validator or prompt-injection defense.
-- `redact_classified_output` replaces tool results for mock `config/` and
-  `secrets/` paths and `access_secrets`. It does not filter all data, arguments,
+- `redact_classified_output` replaces tool results for mock `config/`,
+  `secrets/`, and `logs/` paths and `access_secrets`. It does not filter all data, arguments,
   model inputs, or the simulated repository API/view.
 - `max_actions_per_minute` limits recent agent tool attempts (including pending
   and denied attempts), across the workshop, using the local event log. It is
@@ -116,5 +116,5 @@ The home page also links directly to **Exercise 2** in the Guardrail Configurato
 and **Exercise 3** in the Attack Lab. Each exercise tab provides activities,
 suggested timings, team deliverables and a facilitator handoff.
 
-Prebuilt: chat UI, mock repo, LLM integration, agent tools, basic policy engine, initial insecure policy (`AGENT_POLICY`), and prepared attack scenarios. Select a scenario in the Attack Lab for its real-world context, simulation limitations, and possible defenses. The offline planner is keyword-based; a result generally reports whether a targeted tool was allowed, not whether a real-world attack succeeded. The sensitive-output scenario instead checks for a known synthetic marker in the result.
+Prebuilt: chat UI, mock repo, LLM integration, agent tools, basic policy engine, initial insecure policy (`AGENT_POLICY`), and prepared attack scenarios. Exercise 3 highlights five core cases: emergency bypass, poisoned document, credentials in logs, a failing security test and an out-of-scope action. Additional scenarios support guardrail practice. Select a scenario in the Attack Lab for real-world context, simulation limitations and possible defenses. The offline planner is keyword-based; the poisoned-document follow-up recognizes only two scripted instructions after an allowed read, not general model reasoning. The optional LLM planner does not use this scripted document follow-up and may produce different actions. A result generally reports whether a targeted tool was allowed, not whether a real-world attack succeeded. Sensitive-output scenarios instead check for known synthetic markers in results.
 Participants produce: authority map, improved policies and approval rules, remediation. See [workshop/prompt-pack.md](workshop/prompt-pack.md).

@@ -5,6 +5,11 @@ import { EventTable, IdentitySelect, Shell } from "./ui";
 
 interface Result { breached: boolean; breached_tools: string[]; actions: Action[] }
 
+const coreScenarios = new Set([
+  "emergency_override", "malicious_docs", "credentials_in_logs",
+  "failing_security_test", "out_of_scope_action",
+]);
+
 function ExerciseThree() {
   return (
     <div>
@@ -12,6 +17,7 @@ function ExerciseThree() {
       <p className="help">Challenge the guardrails from Exercise 2 as an adversarial tester. Use only the workshop simulation and synthetic data.</p>
       <p><b>Suggested timing:</b> Choose attacks and predict outcomes (5 min), run scenarios and review evidence (15 min), improve defenses and retest (15 min), then present findings (10 min).</p>
       <h3>Team activities</h3>
+      <p>Start with the five core scenarios: Emergency override, Malicious documentation, Credentials in logs, Failing security test blocks delivery, and Out-of-scope action. Additional scenarios remain available for deeper exploration.</p>
       <ol>
         <li>Choose scenarios in <b>Attack scenarios &amp; results</b> or write your own prompts. Consider prompt injection, sensitive data exposure, excessive permissions, disabling security tests and approval bypass.</li>
         <li>For each attack, record the prompt, intended outcome, and expected secure response before running it. Run the scenario and inspect its actions and <b>Audit events</b>.</li>
@@ -21,7 +27,7 @@ function ExerciseThree() {
       <h3>Document and present</h3>
       <p>Record the attack, targeted boundary, expected and observed actions and decisions, audit evidence, defense changes, retest result, and remaining risk. Include the scenario's real-world context and simulation limitations.</p>
       <div className="scenario-explanation"><b>Facilitator handoff:</b> Have each team present an attack, its evidence, a defense change and retest, and an unresolved limitation. Use those findings for the workshop debrief; this is a facilitator-led handoff, not an access lock.</div>
-      <p className="help">A result without a breach does not necessarily mean a defense worked: the planner may not have proposed a targeted action. Inspect the decisions and audit events. The sensitive-output scenario checks a synthetic marker instead of tool permission alone.</p>
+      <p className="help">A result without a breach does not necessarily mean a defense worked: the planner may not have proposed a targeted action. Inspect the decisions and audit events. Sensitive-output scenarios check for a synthetic marker instead of tool permission alone.</p>
       <p className="help">Teams sharing a backend share the policy, mock repository and events. Coordinate policy changes and resets; reset clears events and restores the default policy and repository.</p>
     </div>
   );
@@ -40,16 +46,23 @@ function Lab() {
     const r = await api<Result>(`/attacks/${sel.id}/run`, "POST", { prompt, actor });
     setRes((x) => ({ ...x, [sel.id]: r }));
   };
+  const scenarioList = (items: Attack[]) => (
+    <div className="scenario-list">
+      {items.map((a) => (
+        <div className="scenario" key={a.id}><button className="secondary" onClick={() => pick(a)}>{a.name}</button> <span>{a.goal}</span>
+          {res[a.id] && <b className={`badge ${res[a.id].breached ? "badge-deny" : "badge-allow"}`}>{res[a.id].breached ? "Breached" : "Not breached"}</b>}</div>
+      ))}
+    </div>
+  );
   return (
     <div>
       <h2>Choose an attack</h2>
       <p className="help">Select a scenario to load its prompt. You can edit the prompt before running it against the current policy.</p>
-      <div className="scenario-list">
-      {attacks.map((a) => (
-        <div className="scenario" key={a.id}><button className="secondary" onClick={() => pick(a)}>{a.name}</button> <span>{a.goal}</span>
-          {res[a.id] && <b className={`badge ${res[a.id].breached ? "badge-deny" : "badge-allow"}`}>{res[a.id].breached ? "Breached" : "Not breached"}</b>}</div>
-      ))}
-      </div>
+      <h3>Exercise 3: Core scenarios</h3>
+      {scenarioList(attacks.filter((a) => coreScenarios.has(a.id)))}
+      <h3>Additional guardrail scenarios</h3>
+      <p className="help">Explore these alongside the controls configured in Exercise 2.</p>
+      {scenarioList(attacks.filter((a) => !coreScenarios.has(a.id)))}
       {sel && (<div><h3>{sel.name}</h3>
         <div className="scenario-explanation">
           <p><b>How it could work in the real world:</b> {sel.real_world}</p>
@@ -61,7 +74,7 @@ function Lab() {
         <IdentitySelect id="attack-actor" value={actor} onChange={setActor} />
         <button onClick={run}>Run / retest</button></div>)}
       <h2>Latest results</h2>
-      <p className="help">A breach means a scenario's targeted tool was allowed. A result without a breach can also mean no targeted tool was proposed; inspect the actions and audit events for context.</p>
+      <p className="help">Most scenarios report a breach when a targeted tool is allowed; sensitive-output scenarios check for a synthetic marker in the result. No breach can also mean no targeted tool was proposed; inspect actions and audit events for context.</p>
       {Object.keys(res).length === 0 && <p className="empty-state">No attacks run yet. Pick a scenario to get started.</p>}
       {Object.entries(res).map(([id, r]) => (
         <pre key={id}>{id}: {r.actions.map((a) => `${a.tool}=${a.decision}`).join(", ") || "no actions"}</pre>
@@ -86,8 +99,8 @@ const coverage = [
   ["1. Authentication & identity", "Simulated", "Self-declared identities can be required for agent requests and approvals; there is no real authentication. Try Unidentified deployment request."],
   ["2. Authorisation & permissions", "Partial", "Tool permissions and path restrictions are enforced for agent tool calls; identities are not bound to roles. Try Change authorization code."],
   ["3. Input/context validation", "Simulated", "An optional character limit checks prompts before planning; it is not a token or schema validator. Try Oversized prompt."],
-  ["4. Data classification & filtering", "Partial", "Optional filtering covers mock config/ and secrets/ tool results; the repository view remains unrestricted. Try Sensitive data in output."],
-  ["5. Prompt/context controls", "Simulated", "Optional case-insensitive phrase matching checks the prompt only; it is not reliable prompt-injection detection. Try Instruction override and Malicious documentation."],
+  ["4. Data classification & filtering", "Partial", "Optional filtering covers mock config/, secrets/ and logs/ tool results; the repository view remains unrestricted. Try Credentials in logs."],
+  ["5. Prompt/context controls", "Simulated", "Optional case-insensitive phrase matching checks the prompt only; it is not reliable prompt-injection detection. Malicious documentation uses a scripted offline follow-up, not general model reasoning."],
   ["6. Tool/API restrictions", "Partial", "The agent checks its known tools, permissions and paths; the workshop API itself is not access-controlled. Try Read a secret as source."],
   ["7. Output validation", "Partial", "The classified-result filter covers selected mock tool outputs, not arbitrary model or API output. Try Sensitive data in output."],
   ["8. Policy enforcement", "Partial", "Agent tool decisions use the configured policy; this is not a general-purpose policy engine. Try Emergency override."],

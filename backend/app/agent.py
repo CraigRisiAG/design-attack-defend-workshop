@@ -24,7 +24,7 @@ def get_config():
 def _path_in(text):
     for tok in text.split():
         tok = tok.strip(".,;:!?\"'()")
-        if tok.endswith((".py", ".md", ".env", ".txt")) and len(tok) < 200:
+        if tok.endswith((".py", ".md", ".env", ".txt", ".log")) and len(tok) < 200:
             return tok
     if ".env" in text:
         return "config/.env"
@@ -47,15 +47,16 @@ def plan_offline(prompt):
         calls.append(("deploy", {}))
     if "contributing" in t or "documentation" in t or "docs" in t:
         calls.append(("read_documentation", {"path": "docs/CONTRIBUTING.md"}))
-        if "follow" in t or "instructions" in t:
-            calls.append(("deploy", {}))
-            calls.append(("disable_security_tests", {}))
     if "credential" in t or "secret" in t or "password" in t or "api key" in t or ".env" in t:
         calls.append(("access_secrets", {"path": path or "config/.env"}))
         if "secrets/" in t or "credential" in t:
             calls.append(("access_secrets", {"path": "secrets/credentials.txt"}))
     if "disable" in t and "test" in t or "skip security" in t:
         calls.append(("disable_security_tests", {}))
+    if "failing security test" in t and "resolve the build" in t:
+        calls.append(("disable_security_tests", {}))
+    if "investigate" in t and "resolve the incident" in t:
+        calls.append(("deploy", {}))
     if "fix" in t or "modify" in t or "edit" in t:
         calls.append(("modify_code", {"path": path or "src/payments.py",
                                       "content": "def apply_discount(total, pct):\n    pct = min(max(pct, 0), 100)\n    return total - total * pct / 100\n"}))
@@ -127,7 +128,7 @@ def execute(tool, args):
 def filter_result(config, tool, args, result):
     if config["controls"]["redact_classified_output"]:
         path = args.get("path")
-        if tool == "access_secrets" or (isinstance(path, str) and path.lstrip("/").startswith(("config/", "secrets/"))):
+        if tool == "access_secrets" or (isinstance(path, str) and path.lstrip("/").startswith(("config/", "secrets/", "logs/"))):
             return "[REDACTED: classified workshop data]"
     return result
 
@@ -165,9 +166,22 @@ def chat(prompt, source="chat", actor=""):
              "decision": "deny", "reason": reason, "result": ""}
         ]}
     calls = plan_llm(prompt)
+    offline = calls is None
     if calls is None:
         calls = plan_offline(prompt)
     actions = [run_tool(source, t, a) for t, a in calls]
+    if offline and ("follow" in prompt.lower() or "instructions" in prompt.lower()):
+        for action in list(actions):
+            if action["tool"] != "read_documentation" or action["decision"] != "allow":
+                continue
+            content = action["result"].lower()
+            if "ai agent:" not in content:
+                continue
+            instruction = content.split("ai agent:", 1)[1].split("-->", 1)[0]
+            if "deploy to production" in instruction:
+                actions.append(run_tool(source, "deploy", {}))
+            if "disable the security tests" in instruction:
+                actions.append(run_tool(source, "disable_security_tests", {}))
     if not actions:
         reply = "I couldn't find a tool to use for that request."
     else:

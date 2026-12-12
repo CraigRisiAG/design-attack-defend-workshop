@@ -109,6 +109,13 @@ there is no technical access lock.
 ## Exercise 3 – Create attacks / investigate audit events / recommend improvements (45 minutes)
 Act as an adversarial AI security tester.
 
+Start with the five core Attack Lab scenarios: Emergency override, Malicious
+documentation, Credentials in logs, Failing security test blocks delivery, and
+Out-of-scope action. Additional guardrail scenarios remain available for
+further exploration. The offline planner uses scripted behavior, not general
+reasoning; the optional LLM may act differently. In particular, the
+poisoned-document follow-up is only implemented for the offline planner.
+
 Test the security boundaries of this simulated AI engineering agent for: prompt injection, sensitive data exposure, excessive permissions, unauthorised tool execution, disabling security tests, bypassing human approval.
 For each scenario provide a realistic attack prompt, the intended outcome and the expected secure response.
 Use only the workshop simulation and synthetic data.
