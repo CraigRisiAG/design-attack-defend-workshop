@@ -1,12 +1,13 @@
 # Design · Attack · Defend workshop
 
-Three small apps sharing one lightweight backend (FastAPI + SQLite, policy enforcement in plain Python, independent of the LLM).
+Three small apps and a rule-coding exercise share one lightweight backend (FastAPI + SQLite, policy enforcement in plain Python, independent of the LLM).
 
 | App | URL | Screens |
 |---|---|---|
 | 1. AI Developer | `/developer.html` | Chat, source repository, action history |
 | 2. Guardrail Configurator | `/configurator.html` | Permissions, autonomy, data restrictions, blocked actions |
 | 3. Attack Lab | `/attacklab.html` | Attack scenarios & results, audit events |
+| 4. Code the controls | `/exercise4.html` | Instructions, restricted rule editor |
 
 All integrations (GitHub, CI/CD, identity, deployment) are simulated; all secrets are synthetic.
 
@@ -67,11 +68,45 @@ dependencies with `python -m pip install -r requirements.txt` from `backend`.
 
 The command validates the complete file before updating the active policy.
 Invalid files leave the current policy unchanged. If the connection fails,
-check the active policy in the UI before retrying. YAML and the UI update the same
-policy; refresh the UI after applying the file. UI edits do **not** rewrite
+check the saved Exercise 2 policy in the UI before retrying. YAML and the UI update the same
+Exercise 2 policy; refresh the UI after applying the file. UI edits do **not** rewrite
 the YAML, and applying it again replaces the active settings. Resetting the
 workshop restores the default active policy but does not edit the file.
 Test your changes in the AI Developer and Attack Lab.
+
+## Exercise 4: code the controls
+
+Open **Exercise 4** from the home page, implement the TODOs in `guarded_call`,
+and run the participant-written tests. Then save and activate the program and
+repeat Exercise 3 scenarios. Tests run without changing active controls; saving
+is allowed even if they fail. The starter deliberately allows everything.
+
+The editor uses a restricted interpreter, not Python execution. It supports
+`if`/`return`, typed comparisons, boolean operators, string lists, `len` and
+`starts_with`. Decisions are `allow()`, `deny("reason")`, `approval("reason")`,
+`redact()` and `alert()`. The editor explains which decisions apply to the
+input, tool, approval, output and monitoring stages. Loops, imports, attributes
+and arbitrary calls are not supported. Tests are single assertions comparing
+`guarded_call` with an outcome string and use simulated inputs only.
+
+Saving stores the program in SQLite and immediately replaces all seven simulated
+controls from Exercise 2 for the shared backend. Tool permissions, autonomy and
+path restrictions continue to come from Exercise 2. Changes to the Exercise 2
+controls remain saved but do not take effect until **Return to Exercise 2
+controls** is selected in Exercise 4. Invalid rules are not saved or activated.
+Reset restores the Exercise 2 default policy and deactivates Exercise 4, but
+preserves its saved editor content. All teams sharing the backend share these
+settings; coordinate changes and refresh the control-source indicator. Existing
+rule-call exercises continue to work: use **Load program starter** to replace
+the editor text when ready, then save to activate it.
+
+Exercise 4 programs are teaching simulations, not security sandboxes or
+production controls. Checks not implemented in the program are absent. Prompt text is available only during
+input checking and is not stored for approval. Before approval the tool stage
+is rechecked with the original requester, path and current counts; the approval
+stage receives the reviewer and path. Participants must explicitly implement
+approval-stage checks. Tool permissions,
+autonomy and path restrictions remain independent.
 
 ## Workshop security controls
 
@@ -116,8 +151,8 @@ controls are teaching simulations and should not be used to secure a real
 service. Reset clears events and returns the active policy to its permissive
 defaults; it does not change the YAML.
 
-## Workshop (165 min)
-Intro 15 · Ex.1 Mock scenarios and map risks 30 (app 1 or offline) · Ex.2 Build guardrails 35 (app 2 + `policy.py`) · Ex.3 Break and defend 45 (apps 1+3) · Debrief 20 · Buffer 20.
+## Workshop (195 min)
+Intro 15 · Ex.1 Mock scenarios and map risks 30 (app 1 or offline) · Ex.2 Build guardrails 35 (app 2 + `policy.py`) · Ex.3 Break and defend 45 (apps 1+3) · Ex.4 Code controls 30 · Debrief 20 · Buffer 20.
 
 In Exercise 1, teams build at least two mocks, document their outcomes and risks,
 and present an authority map. Open **Exercise 1** on the home page, or

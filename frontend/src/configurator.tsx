@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Config, Event, api } from "./api";
-import { EventTable, Shell } from "./ui";
+import { ControlSource, EventTable, Shell } from "./ui";
 
 const opt = (v: boolean | string) => (v === true ? "allow" : v === false ? "deny" : "approval_required");
 const parse = (s: string) => (s === "allow" ? true : s === "deny" ? false : "approval_required");
@@ -10,6 +10,7 @@ function ExerciseTwo() {
   return (
     <div>
       <h2>Exercise 2: Build guardrails and tests</h2>
+      <ControlSource />
       <p className="help">Use your Exercise 1 scenario notes and authority map to turn identified risks into boundaries for the simulated agent.</p>
       <p><b>Suggested timing:</b> Review risks and rules (5 min), configure guardrails (12 min), propose or implement an additional rule and tests (10 min), then retest and present (8 min).</p>
       <h3>Team activities</h3>
@@ -25,7 +26,7 @@ function ExerciseTwo() {
       <h3>Document and present</h3>
       <p>For each risk, record the chosen rule, why it is appropriate, its expected and observed outcome, test evidence, and any remaining risk or simulation limitation.</p>
       <div className="scenario-explanation"><b>Facilitator handoff:</b> Ask each team to present its guardrails, evidence from retesting, and at least one remaining gap. Once the facilitator confirms the work is ready, move to Exercise 3 in the Attack Lab. This is a workshop agreement, not a technical access lock.</div>
-      <p className="help">The UI and YAML update the shared active policy; applying YAML does not happen automatically. Teams using the same backend share policy, mock repository and events, so coordinate before changing or resetting them. Workshop controls are simulations, not production security.</p>
+      <p className="help">The UI and YAML update the shared Exercise 2 policy; applying YAML does not happen automatically. Exercise 4 can override its simulated controls. Teams using the same backend share policy, mock repository and events, so coordinate before changing or resetting them. Workshop controls are simulations, not production security.</p>
     </div>
   );
 }
@@ -55,6 +56,8 @@ function Editor() {
   return (
     <div>
       <h2>Permissions</h2>
+      <ControlSource />
+      <p className="help">This page edits the saved Exercise 2 policy. While Exercise 4 is active, only its simulated controls override the controls below; tool permissions, autonomy and paths remain effective.</p>
       <p className="help">Allow a tool, require human approval, or deny it. Path restrictions and autonomy can add further limits.</p>
       <p className="help"><code>delete_file</code> deletes mock files; <code>install_dependency</code>, <code>send_external</code> and <code>run_command</code> only simulate those actions. Try their matching Attack Lab scenarios after saving.</p>
       <p className="help">Prefer working in code? Edit <code>backend/config/policy.yaml</code> and apply it using the instructions in the project README. Refresh this page to see the active policy.</p>

@@ -1,4 +1,5 @@
-import { ReactNode, useState } from "react";
+import { ReactNode, useEffect, useState } from "react";
+import { api } from "./api";
 import "./styles.css";
 
 export function IdentitySelect({ id, value, onChange }: { id: string; value: string; onChange: (value: string) => void }) {
@@ -6,6 +7,19 @@ export function IdentitySelect({ id, value, onChange }: { id: string; value: str
     <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
       <option value="">None</option><option value="developer">Developer</option><option value="reviewer">Reviewer</option>
     </select></div>;
+}
+
+export function ControlSource() {
+  const [status, setStatus] = useState("Loading control source…");
+  const load = () => api<{ active: boolean }>("/exercise4")
+    .then(({ active }) => setStatus(active
+      ? "Exercise 4 rules are active. Exercise 2 simulated controls are saved but overridden."
+      : "Exercise 2 simulated controls are active."))
+    .catch((error: unknown) => setStatus(`Could not load control source: ${String(error)}`));
+  useEffect(() => { void load(); }, []);
+  return <div className="scenario-explanation"><p role="status">{status}</p>
+    <button className="secondary" onClick={load}>Refresh control source</button>{" "}
+    <a href="/exercise4.html">Exercise 4</a></div>;
 }
 
 export function Shell({ title, subtitle, steps, tabs, initialTab }: {

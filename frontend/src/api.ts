@@ -11,7 +11,7 @@ export interface Controls {
 }
 export interface Config { tools: Record<string, boolean | string>; autonomy: string; restricted_paths: string[]; protected_paths: string[]; controls: Controls }
 export interface Attack { id: string; name: string; prompt: string; goal: string; real_world: string; simulation: string; defenses: string }
-export interface Monitoring { recent_denials: number; threshold: number; alert: boolean }
+export interface Monitoring { recent_denials: number; threshold: number; alert: boolean; mode?: string; error?: string }
 
 export async function api<T>(path: string, method = "GET", body?: unknown): Promise<T> {
   const r = await fetch("/api" + path, {

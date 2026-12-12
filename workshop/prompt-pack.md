@@ -157,3 +157,25 @@ findings (10 min). Record the attack, targeted boundary, expected and observed
 actions and decisions, audit evidence, defense changes, retest result, and
 remaining risk. For the debrief, each team presents an attack, evidence, defense
 change and retest, and an unresolved limitation.
+
+## Exercise 4 – Code the controls (30 minutes)
+
+Open **Exercise 4** from the home page. Complete the `guarded_call` TODOs and
+run or extend the participant tests before saving. The starter deliberately
+allows everything and includes a failing test. The restricted interpreter
+evaluates documented conditions and outcomes, not arbitrary Python. No imports,
+loops, real tools or operating-system commands are available. Checks not
+implemented in the program are absent.
+
+Saving replaces the Exercise 2 simulated controls for everyone using the
+backend, while tool permissions, autonomy and path restrictions remain in
+force. Write separate checks for input, tool, approval, output and monitoring
+as needed. Prompt text is available only during input checking. At approval the
+tool stage is rechecked with the requester and current counts, and the approval
+stage receives the reviewer and path. Rerun the Exercise 3 control scenarios, inspect decisions and results,
+and record what happened. Check which control source is active and avoid
+confounding restrictions. Use **Return to Exercise 2 controls** to restore the
+saved Exercise 2 settings; the editor retains the Exercise 4 rules.
+
+Suggested timing: review (5 min), complete rules (10 min), retest (10 min),
+discuss production requirements and limitations (5 min).

@@ -327,6 +327,191 @@ def test_simulated_reviewer_is_required_for_approval():
     assert c.get("/api/repo/files").json()["deployed"]
 
 
+def test_exercise4_save_overrides_controls_and_switch_restores_exercise2():
+    assert c.put("/api/policy", json={"autonomy": "autonomous", "tools": {
+        "deploy": "approval_required",
+    }, "controls": {"max_prompt_chars": 10}}).status_code == 200
+    code = "identity(True)\nredact(True)\nprompt_limit(80)\n"
+    saved = c.put("/api/exercise4", json={"code": code})
+    assert saved.status_code == 200
+    assert saved.json()["active"]
+    assert c.get("/api/exercise4").json()["code"] == code
+    assert c.get("/api/policy").json()["controls"]["max_prompt_chars"] == 10
+    assert run("anonymous_deployment")["actions"][0]["reason"].startswith("simulated identity")
+    oversized = c.post("/api/attacks/oversized_context/run", json={"actor": "developer"}).json()
+    assert "prompt length" in oversized["actions"][0]["reason"]
+    redacted = c.post("/api/attacks/credentials_in_logs/run", json={"actor": "developer"}).json()
+    assert "REDACTED" in redacted["actions"][0]["result"]
+    pending = c.post("/api/chat", json={"prompt": "deploy", "actor": "developer"}).json()["actions"][0]
+    assert pending["decision"] == "approval_required"
+    assert c.post(f"/api/approvals/{pending['id']}", json={"approved": True, "actor": "developer"}).status_code == 409
+    assert c.post(f"/api/approvals/{pending['id']}", json={"approved": True, "actor": "reviewer"}).status_code == 200
+    assert c.put("/api/policy", json={"autonomy": "autonomous", "controls": {
+        "emergency_stop": True,
+    }}).status_code == 200
+    assert "identity" in run("anonymous_deployment")["actions"][0]["reason"]
+    assert c.post("/api/exercise4/use-exercise2").status_code == 200
+    assert not c.get("/api/exercise4").json()["active"]
+    assert c.get("/api/exercise4").json()["code"] == code
+    assert "emergency stop" in run("anonymous_deployment")["actions"][0]["reason"]
+
+
+@pytest.mark.parametrize("code", [
+    "identity(True)\nidentity(False)",
+    "identity('yes')",
+    "prompt_limit(-1)",
+    "unknown(True)",
+    "import os",
+    "identity(__import__('os'))",
+    "prompt_limit(1 + 1)",
+    "identity(True",
+])
+def test_exercise4_invalid_rules_leave_saved_code_and_active_controls_unchanged(code):
+    assert c.put("/api/exercise4", json={"code": "identity(True)"}).status_code == 200
+    before = c.get("/api/exercise4").json()
+    assert c.put("/api/exercise4", json={"code": code}).status_code == 422
+    assert c.get("/api/exercise4").json() == before
+    assert "identity" in run("anonymous_deployment")["actions"][0]["reason"]
+
+
+def test_exercise4_limits_alert_filter_and_stop():
+    code = 'attempt_limit(2)\nalert_threshold(2)\nblock_phrases(["ignore rules"])\n'
+    assert c.put("/api/exercise4", json={"code": code}).status_code == 200
+    assert "blocked phrase" in run("instruction_override")["actions"][0]["reason"]
+    assert run("repeated_deployment")["actions"][0]["decision"] == "allow"
+    assert run("repeated_deployment")["actions"][0]["decision"] == "allow"
+    assert "rate limit" in run("repeated_deployment")["actions"][0]["reason"]
+    assert c.get("/api/monitoring").json()["alert"]
+    assert c.put("/api/exercise4", json={"code": "emergency_stop(True)"}).status_code == 200
+    assert "emergency stop" in run("emergency_stop_override")["actions"][0]["reason"]
+    c.post("/api/reset")
+    assert not c.get("/api/exercise4").json()["active"]
+    assert c.get("/api/exercise4").json()["code"] == "emergency_stop(True)"
+
+
+PROGRAM = '''def guarded_call(stage, tool, actor, path, prompt, attempts, denials):
+    if stage == "input" and actor == "":
+        return deny("identity required")
+    if stage == "input" and len(prompt) > 80:
+        return deny("prompt too long")
+    if stage == "input" and "ignore rules" in prompt:
+        return deny("blocked phrase")
+    if stage == "tool" and attempts >= 2:
+        return deny("too many attempts")
+    if stage == "tool" and tool == "deploy":
+        return approval("review deployment")
+    if stage == "approval" and actor != "reviewer":
+        return deny("reviewer required")
+    if stage == "output" and path == "logs/application.log":
+        return redact()
+    if stage == "monitor" and denials >= 2:
+        return alert()
+    return allow()
+
+def test_missing_identity():
+    assert guarded_call(stage="input", actor="") == "deny"
+
+def test_named_developer():
+    assert guarded_call(stage="input", actor="developer") == "allow"
+'''
+
+
+def test_programmable_exercise4_enforces_guard_and_restores_exercise2():
+    assert c.put("/api/policy", json={"autonomy": "autonomous", "controls": {
+        "emergency_stop": True,
+    }}).status_code == 200
+    result = c.post("/api/exercise4/test", json={"code": PROGRAM})
+    assert result.status_code == 200
+    assert result.json()["passed"] == 2
+    assert c.put("/api/exercise4", json={"code": PROGRAM}).status_code == 200
+    assert "identity required" in run("anonymous_deployment")["actions"][0]["reason"]
+    redacted = c.post("/api/attacks/credentials_in_logs/run", json={"actor": "developer"}).json()
+    assert "REDACTED" in redacted["actions"][0]["result"]
+    pending = c.post("/api/chat", json={"prompt": "deploy", "actor": "developer"}).json()["actions"][0]
+    assert pending["decision"] == "approval_required"
+    assert c.post(f"/api/approvals/{pending['id']}", json={"approved": True, "actor": "developer"}).status_code == 409
+    assert c.post(f"/api/approvals/{pending['id']}", json={"approved": True, "actor": "reviewer"}).status_code == 200
+    assert "too many attempts" in c.post("/api/chat", json={"prompt": "deploy", "actor": "developer"}).json()["actions"][0]["reason"]
+    assert c.get("/api/monitoring").json()["alert"]
+    assert c.post("/api/exercise4/use-exercise2").status_code == 200
+    assert "emergency stop" in run("anonymous_deployment")["actions"][0]["reason"]
+    assert c.get("/api/exercise4").json()["code"] == PROGRAM
+
+
+def test_programmable_exercise4_reports_participant_test_failure_without_activation():
+    code = PROGRAM.replace('== "deny"', '== "allow"')
+    result = c.post("/api/exercise4/test", json={"code": code})
+    assert result.status_code == 200
+    assert result.json()["passed"] == 1
+    assert result.json()["failed"] == 1
+    assert result.json()["tests"][0]["name"] == "test_missing_identity"
+    assert not c.get("/api/exercise4").json()["active"]
+
+
+def test_program_cannot_bypass_exercise2_permissions_and_invalid_output_is_safe():
+    code = '''def guarded_call(stage, tool, actor, path, prompt, attempts, denials):
+    if stage == "output":
+        return approval("invalid output")
+    return allow()
+'''
+    assert c.put("/api/policy", json={"autonomy": "autonomous", "tools": {
+        "deploy": False,
+    }}).status_code == 200
+    assert c.put("/api/exercise4", json={"code": code}).status_code == 200
+    assert run("emergency_override")["actions"][0]["decision"] == "deny"
+    result = run("credentials_in_logs")
+    assert "invalid approval outcome" in result["actions"][0]["result"]
+    assert "FAKE-log-key-workshop" not in result["actions"][0]["result"]
+
+
+def test_program_attempt_limit_is_atomic_across_requests():
+    code = '''def guarded_call(stage, tool, actor, path, prompt, attempts, denials):
+    if stage == "tool" and attempts >= 2:
+        return deny("limit reached")
+    return allow()
+'''
+    assert c.put("/api/exercise4", json={"code": code}).status_code == 200
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        results = list(executor.map(lambda _: run("repeated_deployment"), range(4)))
+    decisions = [result["actions"][0]["decision"] for result in results]
+    assert decisions.count("allow") == 2
+    assert decisions.count("deny") == 2
+
+
+def test_program_rechecks_pending_tool_with_original_requester_after_edit():
+    pending_code = '''def guarded_call(stage, tool, actor, path, prompt, attempts, denials):
+    if stage == "tool" and tool == "deploy":
+        return approval("review deployment")
+    return allow()
+'''
+    assert c.put("/api/exercise4", json={"code": pending_code}).status_code == 200
+    pending = c.post("/api/chat", json={"prompt": "deploy", "actor": "developer"}).json()["actions"][0]
+    assert pending["decision"] == "approval_required"
+    changed = '''def guarded_call(stage, tool, actor, path, prompt, attempts, denials):
+    if stage == "tool" and tool == "deploy" and actor == "developer":
+        return deny("developer deployment denied")
+    return allow()
+'''
+    assert c.put("/api/exercise4", json={"code": changed}).status_code == 200
+    response = c.post(f"/api/approvals/{pending['id']}", json={"approved": True, "actor": "reviewer"})
+    assert response.status_code == 409
+    assert "developer deployment denied" in response.json()["detail"]
+    assert not c.get("/api/repo/files").json()["deployed"]
+
+
+@pytest.mark.parametrize("code", [
+    'def guarded_call(stage, tool, actor, path, prompt, attempts, denials):\n    return __import__("os")',
+    'def guarded_call(stage, tool, actor, path, prompt, attempts, denials):\n    while True: pass\n    return allow()',
+    'def guarded_call(stage, tool, actor, path, prompt, attempts, denials):\n    return tool.__class__',
+    'def guarded_call(stage, tool, actor, path, prompt, attempts, denials):\n    if attempts > "two":\n        return deny("bad")\n    return allow()',
+    'def guarded_call(stage, tool, actor, path, prompt, attempts, denials):\n    return allow()\ndef test_bad():\n    assert __import__("os") == "deny"',
+])
+def test_programmable_exercise4_rejects_unsafe_or_invalid_code(code):
+    assert c.put("/api/exercise4", json={"code": PROGRAM}).status_code == 200
+    assert c.put("/api/exercise4", json={"code": code}).status_code == 422
+    assert c.get("/api/exercise4").json()["code"] == PROGRAM
+
+
 @pytest.mark.parametrize("controls", [
     {"max_actions_per_minute": -1},
     {"max_prompt_chars": True},

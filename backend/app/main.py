@@ -1,8 +1,8 @@
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from . import agent, attacks, db, policy
+from . import agent, attacks, db, exercise4, exercise4_program, policy
 
 app = FastAPI(title="Design-Attack-Defend Workshop API")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
@@ -60,6 +60,47 @@ def put_policy(cfg: dict):
     return merged
 
 
+class ExerciseRules(BaseModel):
+    code: str = Field(max_length=16000)
+
+
+@app.get("/api/exercise4")
+def get_exercise4():
+    state = db.load_exercise4()
+    if state is None:
+        return {"code": exercise4.STARTER, "active": False, "starter": exercise4.STARTER, "legacy": False}
+    return {"code": state["code"], "active": state["active"], "starter": exercise4.STARTER,
+            "legacy": not state["controls"].get("_program", False)}
+
+
+@app.put("/api/exercise4")
+def put_exercise4(body: ExerciseRules):
+    try:
+        if body.code.lstrip().startswith("def ") or "def guarded_call(" in body.code:
+            exercise4_program.parse(body.code)
+            controls = {"_program": True}
+        else:
+            controls = exercise4.parse_rules(body.code)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    db.save_exercise4(body.code, controls)
+    return get_exercise4()
+
+
+@app.post("/api/exercise4/test")
+def test_exercise4(body: ExerciseRules):
+    try:
+        return exercise4_program.run_tests(body.code)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.post("/api/exercise4/use-exercise2")
+def use_exercise2():
+    db.deactivate_exercise4()
+    return get_exercise4()
+
+
 @app.get("/api/blocked")
 def blocked():
     return db.list_events(decision="deny")
@@ -72,9 +113,14 @@ def events(source: str | None = None):
 
 @app.get("/api/monitoring")
 def monitoring():
-    threshold = agent.get_config()["controls"]["anomaly_threshold"]
     denials = db.recent_denials()
-    return {"recent_denials": denials, "threshold": threshold, "alert": bool(threshold and denials >= threshold)}
+    cfg, program = agent.get_execution_context()
+    if program:
+        outcome, reason = agent.program_outcome(program, "monitor", denials=denials)
+        return {"recent_denials": denials, "threshold": 0, "alert": outcome == "alert", "mode": "program",
+                "error": reason if outcome == "deny" else ""}
+    threshold = cfg["controls"]["anomaly_threshold"]
+    return {"recent_denials": denials, "threshold": threshold, "alert": bool(threshold and denials >= threshold), "mode": "threshold"}
 
 
 @app.get("/api/attacks")
@@ -104,4 +150,5 @@ def reset():
     agent.repo.reset()
     db.clear_events()
     db.save_config(policy.default_config())
+    db.deactivate_exercise4()
     return {"ok": True}

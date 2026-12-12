@@ -12,6 +12,7 @@ export default defineConfig({
         developer: resolve(__dirname, "developer.html"),
         configurator: resolve(__dirname, "configurator.html"),
         attacklab: resolve(__dirname, "attacklab.html"),
+        exercise4: resolve(__dirname, "exercise4.html"),
       },
     },
   },

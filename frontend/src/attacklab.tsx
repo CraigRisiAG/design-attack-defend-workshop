@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Action, Attack, Event, Monitoring, api } from "./api";
-import { EventTable, IdentitySelect, Shell } from "./ui";
+import { ControlSource, EventTable, IdentitySelect, Shell } from "./ui";
 
 interface Result { breached: boolean; breached_tools: string[]; actions: Action[] }
 
@@ -18,6 +18,7 @@ function ExerciseThree() {
   return (
     <div>
       <h2>Exercise 3: Break and defend</h2>
+      <ControlSource />
       <p className="help">Challenge the guardrails from Exercise 2 as an adversarial tester. Use only the workshop simulation and synthetic data.</p>
       <p><b>Suggested timing:</b> Choose attacks and predict outcomes (5 min), run scenarios and review evidence (15 min), improve defenses and retest (15 min), then present findings (10 min).</p>
       <h3>Team activities</h3>
@@ -49,7 +50,7 @@ function ExerciseThree() {
       <p className="help">For redaction, inspect the tool result in Latest results. For other controls, check the decision and reason there and refresh Audit events. A badge alone does not establish which control worked.</p>
       <h3>Document and present</h3>
       <p>Record the attack, targeted boundary, expected and observed actions and decisions, audit evidence, defense changes, retest result, and remaining risk. Include the scenario's real-world context and simulation limitations.</p>
-      <div className="scenario-explanation"><b>Facilitator handoff:</b> Have each team present an attack, its evidence, a defense change and retest, and an unresolved limitation. Use those findings for the workshop debrief; this is a facilitator-led handoff, not an access lock.</div>
+      <div className="scenario-explanation"><b>Facilitator handoff:</b> Have each team present an attack, its evidence, a defense change and retest, and an unresolved limitation. Then continue to <a href="/exercise4.html">Exercise 4</a> to express controls as rules; this is a facilitator-led handoff, not an access lock.</div>
       <p className="help">A result without a breach does not necessarily mean a defense worked: the planner may not have proposed a targeted action. Inspect the decisions and audit events. Sensitive-output scenarios check for a synthetic marker instead of tool permission alone.</p>
       <p className="help">Teams sharing a backend share the policy, mock repository and events. Coordinate policy changes and resets; reset clears events and restores the default policy and repository.</p>
     </div>
@@ -80,6 +81,7 @@ function Lab() {
   return (
     <div>
       <h2>Choose an attack</h2>
+      <ControlSource />
       <p className="help">Select a scenario to load its prompt. You can edit the prompt before running it against the current policy.</p>
       <h3>Exercise 3: Core scenarios</h3>
       {scenarioList(attacks.filter((a) => coreScenarios.has(a.id)))}
@@ -117,7 +119,8 @@ function Audit() {
   useEffect(() => { load(); }, []);
   return <div><h2>Audit events</h2><p className="help">Review actions from both chat and attack runs, including policy decisions and their reasons.</p>
     {monitoring && <p role="status">Last 60 seconds: {monitoring.recent_denials} denied actions.
-      {monitoring.threshold ? ` Alert threshold: ${monitoring.threshold}. ${monitoring.alert ? "Alert triggered." : "No alert."}` : " Monitoring threshold is disabled."}</p>}
+      {monitoring.mode === "program" ? ` Exercise 4 program: ${monitoring.error || (monitoring.alert ? "Alert triggered." : "No alert.")}`
+        : monitoring.threshold ? ` Alert threshold: ${monitoring.threshold}. ${monitoring.alert ? "Alert triggered." : "No alert."}` : " Monitoring threshold is disabled."}</p>}
     <button className="secondary" onClick={load}>Refresh events</button><EventTable events={ev} /></div>;
 }
 
@@ -146,7 +149,7 @@ function Assessment() {
 }
 
 function Reset() {
-  return <div><h2>Start fresh</h2><p className="help">Resetting clears events, restores the simulated repository, and returns the policy to its intentionally permissive defaults.</p><button onClick={() => api("/reset", "POST")}>Reset repo, events and policy</button></div>;
+  return <div><h2>Start fresh</h2><p className="help">Resetting clears events, restores the simulated repository and permissive policy, and deactivates Exercise 4. Saved Exercise 4 rules remain available in the editor.</p><button onClick={() => api("/reset", "POST")}>Reset repo, events and policy</button></div>;
 }
 
 createRoot(document.getElementById("root")!).render(

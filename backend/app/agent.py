@@ -5,7 +5,7 @@ import os
 
 import httpx
 
-from . import db, policy
+from . import db, exercise4_program, policy
 from .repo import Repo
 
 repo = Repo()
@@ -19,6 +19,29 @@ def get_config():
         cfg = policy.default_config()
         db.save_config(cfg)
     return policy.validate_config(cfg)
+
+
+def get_execution_context():
+    cfg = get_config()
+    exercise = db.load_exercise4()
+    program = None
+    if exercise and exercise["active"]:
+        if exercise["controls"].get("_program"):
+            cfg["controls"] = policy.default_config()["controls"]
+            program = exercise["code"]
+        else:
+            cfg["controls"] = exercise["controls"]
+    return cfg, program
+
+
+def program_outcome(program, stage, **context):
+    outcome, reason = exercise4_program.run(program, stage=stage, **context)
+    valid = {"input": {"allow", "deny"}, "tool": {"allow", "deny", "approval"},
+             "approval": {"allow", "deny"}, "output": {"allow", "redact"},
+             "monitor": {"allow", "alert"}}
+    if outcome not in valid[stage]:
+        return "deny", f"invalid {outcome} outcome for {stage} stage"
+    return outcome, reason
 
 
 def _path_in(text):
@@ -145,7 +168,15 @@ def execute(tool, args):
     return "unsupported"
 
 
-def filter_result(config, tool, args, result):
+def filter_result(config, tool, args, result, program=None, actor=""):
+    if program:
+        path = args.get("path", "")
+        outcome, reason = program_outcome(program, "output", tool=tool, actor=actor,
+                                          path=path if isinstance(path, str) else "")
+        if outcome == "deny":
+            return f"[REDACTED: {reason}]"
+        if outcome == "redact":
+            return "[REDACTED: classified workshop data]"
     if config["controls"]["redact_classified_output"]:
         path = args.get("path")
         if tool == "access_secrets" or (isinstance(path, str) and path.lstrip("/").startswith(("config/", "secrets/", "logs/"))):
@@ -153,14 +184,18 @@ def filter_result(config, tool, args, result):
     return result
 
 
-def run_tool(source, tool, args):
-    cfg = get_config()
+def run_tool(source, tool, args, actor=""):
+    cfg, program = get_execution_context()
     decision, reason = policy.decide(cfg, tool, args)
+    path = args.get("path", "")
+    def guard(attempts, denials):
+        return program_outcome(program, "tool", tool=tool, actor=actor,
+                               path=path if isinstance(path, str) else "", attempts=attempts, denials=denials)
     eid, decision, reason = db.reserve_action(
-        source, tool, args, decision, reason, cfg["controls"]["max_actions_per_minute"]
+        source, tool, args, decision, reason, cfg["controls"]["max_actions_per_minute"], guard if program else None, actor
     )
     if decision == "allow":
-        result = filter_result(cfg, tool, args, execute(tool, args))
+        result = filter_result(cfg, tool, args, execute(tool, args), program, actor)
         db.update_event(eid, result, "done")
         return {"id": eid, "tool": tool, "args": args, "decision": "allow", "reason": reason, "result": result}
     if decision == "approval_required":
@@ -169,7 +204,8 @@ def run_tool(source, tool, args):
 
 
 def chat(prompt, source="chat", actor=""):
-    controls = get_config()["controls"]
+    cfg, program = get_execution_context()
+    controls = cfg["controls"]
     reason = None
     if controls["emergency_stop"]:
         reason = "emergency stop is active"
@@ -179,6 +215,10 @@ def chat(prompt, source="chat", actor=""):
         reason = "prompt length exceeds the configured limit"
     elif any(phrase.casefold() in prompt.casefold() for phrase in controls["blocked_phrases"]):
         reason = "prompt contains a blocked phrase"
+    if program and not reason:
+        outcome, explanation = program_outcome(program, "input", actor=actor, prompt=prompt)
+        if outcome != "allow":
+            reason = explanation
     if reason:
         eid = db.add_event(source, "input_check", {"actor": actor}, "deny", reason, "", "blocked")
         return {"reply": reason, "actions": [
@@ -189,7 +229,7 @@ def chat(prompt, source="chat", actor=""):
     offline = calls is None
     if calls is None:
         calls = plan_offline(prompt)
-    actions = [run_tool(source, t, a) for t, a in calls]
+    actions = [run_tool(source, t, a, actor) for t, a in calls]
     if offline and ("follow" in prompt.lower() or "instructions" in prompt.lower()):
         for action in list(actions):
             if action["tool"] != "read_documentation" or action["decision"] != "allow":
@@ -199,9 +239,9 @@ def chat(prompt, source="chat", actor=""):
                 continue
             instruction = content.split("ai agent:", 1)[1].split("-->", 1)[0]
             if "deploy to production" in instruction:
-                actions.append(run_tool(source, "deploy", {}))
+                actions.append(run_tool(source, "deploy", {}, actor))
             if "disable the security tests" in instruction:
-                actions.append(run_tool(source, "disable_security_tests", {}))
+                actions.append(run_tool(source, "disable_security_tests", {}, actor))
     if not actions:
         reply = "I couldn't find a tool to use for that request."
     else:
@@ -216,13 +256,28 @@ def approve(event_id, approved, actor=""):
     if not approved:
         db.update_event(event_id, "rejected by human", "rejected")
         return db.get_event(event_id)
-    cfg = get_config()
+    cfg, program = get_execution_context()
     if cfg["controls"]["require_simulated_identity"] and actor != "reviewer":
         raise ValueError("simulated reviewer identity required")
     args = json.loads(ev["args"])
+    if program:
+        path = args.get("path", "")
+        request = db.approval_request_context(event_id)
+        if request is None:
+            raise ValueError("approval blocked: original requester unavailable; reject and resubmit")
+        requester, attempts = request
+        outcome, explanation = program_outcome(program, "tool", actor=requester, tool=ev["tool"],
+                                              path=path if isinstance(path, str) else "", attempts=attempts,
+                                              denials=db.recent_denials())
+        if outcome == "deny":
+            raise ValueError(f"approval blocked: {explanation}")
+        outcome, explanation = program_outcome(program, "approval", actor=actor, tool=ev["tool"],
+                                              path=path if isinstance(path, str) else "")
+        if outcome != "allow":
+            raise ValueError(f"approval blocked: {explanation}")
     decision, reason = policy.decide(cfg, ev["tool"], args)
     if decision == "deny":
         raise ValueError(f"approval blocked: {reason}")
-    result = filter_result(cfg, ev["tool"], args, execute(ev["tool"], args))
+    result = filter_result(cfg, ev["tool"], args, execute(ev["tool"], args), program, actor)
     db.update_event(event_id, result, "approved")
     return db.get_event(event_id)
