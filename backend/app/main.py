@@ -34,6 +34,12 @@ def history():
     return db.list_events(source="chat")
 
 
+@app.delete("/api/history")
+def clear_history():
+    db.clear_chat_history()
+    return {"ok": True}
+
+
 @app.post("/api/approvals/{event_id}")
 def approval(event_id: int, body: Approval):
     try:

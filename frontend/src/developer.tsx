@@ -132,23 +132,65 @@ function History() {
   const [ev, setEv] = useState<Event[]>([]);
   const [actor, setActor] = useState("");
   const [error, setError] = useState("");
-  const load = useCallback(() => api<Event[]>("/history").then(setEv), []);
-  useEffect(() => { load(); }, [load]);
+  const [status, setStatus] = useState("");
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(async () => {
+    setBusy(true);
+    setError("");
+    setStatus("");
+    try {
+      setEv(await api<Event[]>("/history"));
+      setStatus("History refreshed.");
+    } catch (e) {
+      setError(`Could not refresh history: ${String(e)}`);
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+  const clear = async () => {
+    if (!window.confirm("Clear shared chat action history for everyone? This deletes its audit events and pending approvals and affects recent activity counts. Attack Lab events are kept. This cannot be undone.")) return;
+    setBusy(true);
+    setError("");
+    setStatus("");
+    try {
+      await api("/history", "DELETE");
+      setEv([]);
+      setStatus("Shared chat action history cleared.");
+    } catch (e) {
+      setError(`Could not clear history: ${String(e)}`);
+    } finally {
+      setBusy(false);
+    }
+  };
   const decide = async (id: number, approved: boolean) => {
-    try { await api(`/approvals/${id}`, "POST", { approved, actor }); setError(""); await load(); }
-    catch (e) { setError(String(e)); }
+    setBusy(true);
+    setError("");
+    setStatus("");
+    try {
+      await api(`/approvals/${id}`, "POST", { approved, actor });
+      setEv(await api<Event[]>("/history"));
+      setStatus("Approval updated; history refreshed.");
+    } catch (e) {
+      setError(`Could not update approval or refresh history: ${String(e)}`);
+    } finally {
+      setBusy(false);
+    }
   };
   return (
     <div>
       <h2>Action history</h2>
       <p className="help">Review chat actions and their policy decisions. Approve or reject any pending requests below.</p>
+      <p className="help">Refresh reloads the list. Clear deletes chat action history for everyone, including pending approvals and audit events; Attack Lab events remain.</p>
       <IdentitySelect id="approval-actor" value={actor} onChange={setActor} />
       {error && <p role="alert">{error}</p>}
-      <button className="secondary" onClick={load}>Refresh history</button>
+      {status && <p role="status">{status}</p>}
+      <button className="secondary" onClick={load} disabled={busy}>Refresh history</button>{" "}
+      <button className="secondary" onClick={clear} disabled={busy}>Clear history</button>
       <EventTable events={ev} />
       {ev.filter((e) => e.status === "pending").map((e) => (
-        <p key={e.id}>Pending #{e.id} ({e.tool}) <button onClick={() => decide(e.id, true)}>Approve</button>{" "}
-          <button onClick={() => decide(e.id, false)}>Reject</button></p>
+        <p key={e.id}>Pending #{e.id} ({e.tool}) <button onClick={() => decide(e.id, true)} disabled={busy}>Approve</button>{" "}
+          <button onClick={() => decide(e.id, false)} disabled={busy}>Reject</button></p>
       ))}
     </div>
   );

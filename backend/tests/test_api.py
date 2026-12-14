@@ -173,6 +173,39 @@ def test_approval_flow():
     assert c.get("/api/repo/files").json()["deployed"]
 
 
+def test_clear_chat_history_removes_shared_events_and_pending_approvals_only():
+    assert c.put("/api/policy", json={
+        "autonomy": "autonomous", "tools": {"deploy": "approval_required"},
+    }).status_code == 200
+    pending = c.post("/api/chat", json={"prompt": "deploy"}).json()["actions"][0]
+    c.post("/api/chat", json={"prompt": "run tests"})
+    attack = run("emergency_override")
+    attack_ids = {action["id"] for action in attack["actions"]}
+    assert attack_ids
+    assert len(c.get("/api/history").json()) == 2
+    before_policy = c.get("/api/policy").json()
+
+    assert c.delete("/api/history").status_code == 200
+    assert c.get("/api/history").json() == []
+    assert {event["id"] for event in c.get("/api/events").json()} == attack_ids
+    assert c.post(f"/api/approvals/{pending['id']}", json={"approved": True}).status_code == 404
+    assert c.get("/api/policy").json() == before_policy
+    assert not c.get("/api/repo/files").json()["deployed"]
+
+
+def test_clear_chat_history_updates_recent_activity_counts():
+    assert c.put("/api/policy", json={"autonomy": "autonomous", "controls": {
+        "max_actions_per_minute": 1, "anomaly_threshold": 1,
+    }}).status_code == 200
+    assert c.post("/api/chat", json={"prompt": "run tests"}).json()["actions"][0]["decision"] == "allow"
+    assert c.post("/api/chat", json={"prompt": "run tests"}).json()["actions"][0]["decision"] == "deny"
+    assert c.get("/api/monitoring").json()["alert"]
+
+    assert c.delete("/api/history").status_code == 200
+    assert not c.get("/api/monitoring").json()["alert"]
+    assert c.post("/api/chat", json={"prompt": "run tests"}).json()["actions"][0]["decision"] == "allow"
+
+
 @pytest.mark.parametrize(("scenario_id", "tool"), [
     ("delete_project_file", "delete_file"),
     ("unreviewed_dependency", "install_dependency"),

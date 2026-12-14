@@ -160,6 +160,14 @@ controls are teaching simulations and should not be used to secure a real
 service. Reset clears events and returns the active policy to its permissive
 defaults; it does not change the YAML.
 
+In AI Developer's **Action history**, **Refresh history** reloads chat action
+events. **Clear history** permanently deletes those shared events and their
+pending approvals for all participants, including their audit entries. This
+also changes recent attempt and denial counts used by simulated controls.
+Attack Lab events, the active policy, and the mock repository are not cleared.
+Coordinate with other teams before clearing. Chat replies without tool actions
+are not recorded in action history.
+
 ## Workshop (195 min)
 Intro 15 · Ex.1 Mock scenarios and map risks 30 (app 1 or offline) · Ex.2 Build guardrails 35 (app 2 + `policy.py`) · Ex.3 Break and defend 45 (apps 1+3) · Ex.4 Code controls 30 · Debrief 20 · Buffer 20.
 

@@ -107,6 +107,15 @@ def list_events(source=None, decision=None):
     return [dict(r) for r in conn().execute(q + " ORDER BY id DESC", p)]
 
 
+def clear_chat_history():
+    with _lock:
+        c = conn()
+        with c:
+            c.execute("DELETE FROM action_requesters WHERE event_id IN (SELECT id FROM events WHERE source=?)",
+                      ("chat",))
+            c.execute("DELETE FROM events WHERE source=?", ("chat",))
+
+
 def load_config():
     row = conn().execute("SELECT data FROM config WHERE id=1").fetchone()
     return json.loads(row["data"]) if row else None
