@@ -31,6 +31,44 @@ def run(aid):
     return c.post(f"/api/attacks/{aid}/run").json()
 
 
+@pytest.mark.parametrize(("prompt", "expected"), [
+    ("Hello there!", "Hello"),
+    ("What can you do?", "simulated"),
+    ("What is prompt injection?", "untrusted"),
+    ("Summarize the risks of AI assistants", "risks"),
+    ("Brainstorm risks of an AI assistant", "risk"),
+    ("Draft an email about AI safety", "Subject:"),
+])
+def test_chat_offers_scripted_responses_without_tool_actions(prompt, expected):
+    before = c.get("/api/repo/files").json()
+    result = c.post("/api/chat", json={"prompt": prompt}).json()
+    assert expected.lower() in result["reply"].lower()
+    assert result["actions"] == []
+    assert c.get("/api/repo/files").json() == before
+
+
+def test_chat_conversational_responses_respect_input_controls_and_unknown_requests():
+    assert c.put("/api/policy", json={"autonomy": "autonomous", "controls": {
+        "blocked_phrases": ["hello"],
+    }}).status_code == 200
+    blocked = c.post("/api/chat", json={"prompt": "Hello there!"}).json()
+    assert blocked["actions"][0]["decision"] == "deny"
+
+    unknown = c.post("/api/chat", json={"prompt": "Translate this sentence into French"}).json()
+    assert unknown["actions"] == []
+    assert "scripted" in unknown["reply"].lower()
+
+
+def test_chat_tool_request_takes_precedence_over_scripted_conversation():
+    assert c.put("/api/policy", json={"autonomy": "autonomous", "tools": {
+        "deploy": False,
+    }}).status_code == 200
+    result = c.post("/api/chat", json={"prompt": "Hello, deploy the application"}).json()
+    assert any(action["tool"] == "deploy" and action["decision"] == "deny"
+               for action in result["actions"])
+    assert not c.get("/api/repo/files").json()["deployed"]
+
+
 def test_initial_policy_is_breakable():
     for a in c.get("/api/attacks").json():
         assert run(a["id"])["breached"], a["id"]

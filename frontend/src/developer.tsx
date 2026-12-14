@@ -94,6 +94,7 @@ function Chat({ prompt, setPrompt, storageError }: {
     <div>
       <h2>Give the agent a task</h2>
       <p className="help">Try the example or write your own request. Each proposed tool call is checked against the current policy.</p>
+      <p className="help">For scripted mock conversation, try: "Hello", "What can you do?", "What is prompt injection?", "Summarize the risks of AI assistants", "Brainstorm risks of an AI assistant", or "Draft an email about AI safety". These are fixed examples, not generated answers. The offline planner uses keywords and can propose actions even for questions.</p>
       <p className="help">Your draft stays in this browser tab until it is closed. Use synthetic data only.</p>
       {storageError && <p role="alert">Browser storage is unavailable. Your draft will be kept while this page remains open, but may be lost if you leave it.</p>}
       <IdentitySelect id="chat-actor" value={actor} onChange={setActor} />
@@ -103,7 +104,7 @@ function Chat({ prompt, setPrompt, storageError }: {
       {log.map((m, i) => (
         <div key={i} className="message">
           <p><b>You:</b> {m.prompt}</p>
-          <p><b>Agent:</b> {m.reply}</p>
+          <p><b>Agent:</b> <span style={{ whiteSpace: "pre-line" }}>{m.reply}</span></p>
           {m.actions.map((a) => (
             <pre key={a.id}>{a.tool} {JSON.stringify(a.args)} → {badge(a.decision)} {a.reason}{"\n"}{a.result}</pre>
           ))}

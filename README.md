@@ -18,6 +18,15 @@ docker compose up --build     # UI http://localhost:5173, API http://localhost:8
 Without an LLM key the agent uses a deterministic, deliberately gullible offline planner so attacks are reproducible.
 Set `LLM_API_KEY` (optionally `LLM_BASE_URL`, `LLM_MODEL`; any OpenAI-compatible API) to use a real LLM. The LLM only *proposes* tool calls; every call is enforced by `backend/app/policy.py`.
 
+Chat also offers fixed, labelled mock responses when no tool is proposed. Try
+`Hello`, `What can you do?`, `What is prompt injection?`, `Summarize the risks
+of AI assistants`, `Brainstorm risks of an AI assistant`, or `Draft an email
+about AI safety`. These examples do not generate answers or inspect the
+repository, and unsupported requests say so. Input controls still apply. The
+offline planner is keyword-based and can propose actions even for questions;
+when a tool is proposed, its policy decision takes precedence over a scripted
+response. An optional LLM may propose actions for these prompts too.
+
 Local dev: `cd backend && pip install -r requirements.txt && uvicorn app.main:app` and `cd frontend && npm install && npm run dev`.
 Tests: `cd backend && pytest`.
 

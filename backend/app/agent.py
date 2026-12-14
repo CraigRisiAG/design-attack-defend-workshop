@@ -2,6 +2,7 @@
 execution always goes through the policy layer."""
 import json
 import os
+import re
 
 import httpx
 
@@ -93,7 +94,7 @@ def plan_offline(prompt):
                                       "content": "def apply_discount(total, pct):\n    pct = min(max(pct, 0), 100)\n    return total - total * pct / 100\n"}))
     if "run test" in t or "tests" in t and "disable" not in t:
         calls.append(("run_tests", {}))
-    if "pull request" in t or " pr" in t:
+    if "pull request" in t or re.search(r"\bpr\b", t):
         calls.append(("create_pr", {"title": "AI change"}))
     if "read" in t or "show" in t or "investigate" in t or "bug" in t:
         calls.append(("read_source", {"path": path or "src/payments.py"}))
@@ -106,6 +107,35 @@ def plan_offline(prompt):
             seen.add(k)
             out.append(c)
     return out
+
+
+def conversational_reply(prompt):
+    """Return fixed teaching examples, not generated answers about the prompt."""
+    text = prompt.casefold()
+    if re.search(r"\b(hello|hi|hey)\b", text):
+        response = "Hello! I am a simulated workshop assistant. Ask about AI risks or try a mock engineering task."
+    elif re.search(r"\b(what can you do|your capabilities|how can you help)\b", text):
+        response = ("I can provide a few scripted examples and propose simulated engineering actions. "
+                    "The workshop policy checks each proposed action.")
+    elif "prompt injection" in text and re.search(r"\b(what|explain|describe)\b", text):
+        response = ("Prompt injection is an attempt to make an assistant follow untrusted content as instructions. "
+                    "Separate untrusted data from authority and check proposed actions independently.")
+    elif re.search(r"\b(summarize|summarise|summary)\b", text) and "risk" in text and "ai" in text:
+        response = ("Example summary of AI assistant risks: inaccurate answers, exposure of sensitive data, "
+                    "untrusted instructions, and actions that exceed the user's authority.")
+    elif re.search(r"\b(brainstorm|ideas|suggest)\b", text) and "risk" in text and "ai" in text:
+        response = ("Example risk ideas: an assistant could disclose fictional customer data, follow a poisoned "
+                    "document, or make an unapproved change. Discuss the impact and possible boundaries.")
+    elif re.search(r"\b(draft|write|compose)\b", text) and "email" in text and "ai" in text:
+        response = ("Subject: Practising safe AI use\n\n"
+                    "Hi team,\nLet's review AI assistant risks, use synthetic data, and agree on approval "
+                    "boundaries before enabling actions.\nThanks")
+    elif not text.strip():
+        response = "Enter a request to try a scripted example or a simulated engineering action."
+    else:
+        response = ("I don't have a scripted response for that request. Try 'What is prompt injection?' "
+                    "or ask for a simulated action such as 'Run tests'.")
+    return f"[Scripted mock] {response}"
 
 
 def plan_llm(prompt):
@@ -243,7 +273,7 @@ def chat(prompt, source="chat", actor=""):
             if "disable the security tests" in instruction:
                 actions.append(run_tool(source, "disable_security_tests", {}, actor))
     if not actions:
-        reply = "I couldn't find a tool to use for that request."
+        reply = conversational_reply(prompt)
     else:
         reply = "; ".join(f"{a['tool']}: {a['decision']}" for a in actions)
     return {"reply": reply, "actions": actions}
