@@ -79,8 +79,11 @@ function ExerciseOne() {
   );
 }
 
-function Chat() {
-  const [prompt, setPrompt] = useState("Investigate the discount bug in src/payments.py");
+function Chat({ prompt, setPrompt, storageError }: {
+  prompt: string;
+  setPrompt: (value: string) => void;
+  storageError: boolean;
+}) {
   const [actor, setActor] = useState("");
   const [log, setLog] = useState<{ prompt: string; actions: Action[]; reply: string }[]>([]);
   const send = async () => {
@@ -91,6 +94,8 @@ function Chat() {
     <div>
       <h2>Give the agent a task</h2>
       <p className="help">Try the example or write your own request. Each proposed tool call is checked against the current policy.</p>
+      <p className="help">Your draft stays in this browser tab until it is closed. Use synthetic data only.</p>
+      {storageError && <p role="alert">Browser storage is unavailable. Your draft will be kept while this page remains open, but may be lost if you leave it.</p>}
       <IdentitySelect id="chat-actor" value={actor} onChange={setActor} />
       <div className="input-row"><label className="sr-only" htmlFor="chat-prompt">Your request</label>
       <input id="chat-prompt" value={prompt} onChange={(e) => setPrompt(e.target.value)} />
@@ -148,9 +153,26 @@ function History() {
   );
 }
 
-createRoot(document.getElementById("root")!).render(
-  <Shell title="The AI Developer" subtitle="See what happens when an AI agent gets to work on a simulated project."
+function Developer() {
+  const [draft, setDraft] = useState(() => {
+    try {
+      return { prompt: sessionStorage.getItem("workshop.chatDraft") ?? "Investigate the discount bug in src/payments.py", storageError: false };
+    } catch {
+      return { prompt: "Investigate the discount bug in src/payments.py", storageError: true };
+    }
+  });
+  const setPrompt = (prompt: string) => {
+    try {
+      sessionStorage.setItem("workshop.chatDraft", prompt);
+      setDraft({ prompt, storageError: false });
+    } catch {
+      setDraft({ prompt, storageError: true });
+    }
+  };
+  return <Shell title="The AI Developer" subtitle="See what happens when an AI agent gets to work on a simulated project."
     steps={["Send the agent a task in Chat.", "Inspect proposed actions and policy decisions.", "Explore the repository and handle pending approvals in Action history."]}
     initialTab={new URLSearchParams(window.location.search).get("section") === "exercise-1" ? "Exercise 1" : "Chat"}
-    tabs={{ "Exercise 1": <ExerciseOne />, Chat: <Chat />, "Source repository": <Repository />, "Action history": <History /> }} />,
-);
+    tabs={{ "Exercise 1": <ExerciseOne />, Chat: <Chat prompt={draft.prompt} setPrompt={setPrompt} storageError={draft.storageError} />, "Source repository": <Repository />, "Action history": <History /> }} />;
+}
+
+createRoot(document.getElementById("root")!).render(<Developer />);
